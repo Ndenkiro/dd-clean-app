@@ -1,0 +1,35 @@
+"use server";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { supabaseServer } from "@/lib/supabase/server";
+import type { FormState } from "../login/actions";
+
+const Reg = z.object({
+  company: z.string().trim().min(2, "Bitte den Firmennamen eingeben."),
+  name: z.string().trim().min(2, "Bitte Ihren Namen eingeben."),
+  email: z.string().trim().toLowerCase().email("Bitte eine gültige E-Mail-Adresse eingeben."),
+  password: z.string().min(8, "Das Passwort braucht mindestens 8 Zeichen."),
+  terms: z.literal("on", { message: "Bitte AGB und Datenschutz akzeptieren." }),
+});
+
+export async function register(_: FormState, fd: FormData): Promise<FormState> {
+  const p = Reg.safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: p.error.issues[0].message };
+  const sb = await supabaseServer();
+  const { data, error } = await sb.auth.signUp({ email: p.data.email, password: p.data.password, options: { data: { name: p.data.name } } });
+  if (error) return { error: error.message.includes("registered") ? "Für diese E-Mail gibt es schon ein Konto." : "Registrierung fehlgeschlagen." };
+  if (!data.session) return { info: "Fast fertig: Bitte bestätigen Sie Ihre E-Mail-Adresse über den Link, den wir Ihnen geschickt haben. Danach anmelden." };
+  const { error: e2 } = await sb.rpc("register_company", { company_name: p.data.company, owner_name: p.data.name });
+  if (e2) return { error: "Firma konnte nicht angelegt werden." };
+  redirect("/firma");
+}
+
+/** Für Konten ohne Firma (z. B. nach E-Mail-Bestätigung). */
+export async function createCompany(_: FormState, fd: FormData): Promise<FormState> {
+  const company = String(fd.get("company") ?? "").trim(), name = String(fd.get("name") ?? "").trim();
+  if (company.length < 2 || name.length < 2) return { error: "Bitte Firmenname und Ihren Namen eingeben." };
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("register_company", { company_name: company, owner_name: name });
+  if (error) return { error: "Firma konnte nicht angelegt werden." };
+  redirect("/firma");
+}
