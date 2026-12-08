@@ -18,7 +18,7 @@ export async function resetPassword(_: FormState, fd: FormData): Promise<FormSta
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   if (!email) return { error: "Bitte zuerst die E-Mail-Adresse eingeben." };
   const sb = await supabaseServer();
-  await sb.auth.resetPasswordForEmail(email, { redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/login` });
+  await sb.auth.resetPasswordForEmail(email, { redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback` });
   // Immer gleiche Antwort – verrät nicht, ob ein Konto existiert
   return { info: "Falls ein Konto existiert, haben wir einen Link zum Zurücksetzen gesendet." };
 }

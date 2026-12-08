@@ -16,7 +16,7 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   const p = Reg.safeParse(Object.fromEntries(fd));
   if (!p.success) return { error: p.error.issues[0].message };
   const sb = await supabaseServer();
-  const { data, error } = await sb.auth.signUp({ email: p.data.email, password: p.data.password, options: { data: { name: p.data.name } } });
+  const { data, error } = await sb.auth.signUp({ email: p.data.email, password: p.data.password, options: { data: { name: p.data.name }, emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback` } });
   if (error) return { error: error.message.includes("registered") ? "Für diese E-Mail gibt es schon ein Konto." : "Registrierung fehlgeschlagen." };
   if (!data.session) return { info: "Fast fertig: Bitte bestätigen Sie Ihre E-Mail-Adresse über den Link, den wir Ihnen geschickt haben. Danach anmelden." };
   const { error: e2 } = await sb.rpc("register_company", { company_name: p.data.company, owner_name: p.data.name });

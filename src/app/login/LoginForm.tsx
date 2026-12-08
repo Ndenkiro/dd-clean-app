@@ -3,7 +3,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { signIn, resetPassword, type FormState } from "./actions";
 
-export default function LoginForm() {
+export default function LoginForm({ notice }: { notice?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(signIn, {});
   const [rState, rAction] = useActionState<FormState, FormData>(resetPassword, {});
   const [show, setShow] = useState(false);
@@ -24,6 +24,7 @@ export default function LoginForm() {
         <span />
         <button type="submit" formAction={rAction} formNoValidate className="ghost">Passwort vergessen?</button>
       </div>
+      {notice && !err && <p className="hint">{notice}</p>}
       <p className="lerr" role="alert">{err}</p>
       {rState.info && <p className="hint">{rState.info}</p>}
       <button className="cta" type="submit" disabled={pending}>{pending ? "Anmelden …" : "Anmelden"}</button>
