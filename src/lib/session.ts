@@ -17,14 +17,14 @@ export async function requireSession(allowed?: Role[]): Promise<Session> {
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect("/login");
-  const [{ data: m }, platformAdmin] = await Promise.all([
+  const [{ data: m, error: memErr }, platformAdmin] = await Promise.all([
     sb.from("members").select("company_id, role, display_name, email, client_id, companies(name)")
       .eq("user_id", user.id).eq("active", true).order("created_at").limit(1).maybeSingle(),
     isPlatformAdmin(sb),
   ]);
-  if (!m) redirect(platformAdmin ? "/admin" : "/register?step=company");
+  if (!m) { console.log("[session] keine Firma für", user.email, "platformAdmin:", platformAdmin, memErr?.message ?? ""); redirect(platformAdmin ? "/admin" : "/register?step=company"); }
   const company = m.companies as unknown as { name?: string } | null;
-  if (!company) redirect(platformAdmin ? "/admin" : "/gesperrt"); // Firma gesperrt → keine Leserechte mehr
+  if (!company) { console.log("[session] Firma nicht lesbar/gesperrt für", user.email); redirect(platformAdmin ? "/admin" : "/gesperrt"); } // Firma gesperrt → keine Leserechte mehr
   const s: Session = {
     userId: user.id, email: m.email, name: m.display_name, role: m.role as Role, companyId: m.company_id,
     companyName: company.name ?? "", clientId: m.client_id, platformAdmin,

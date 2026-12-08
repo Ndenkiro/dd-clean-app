@@ -20,7 +20,8 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   if (error) return { error: error.message.includes("registered") ? "Für diese E-Mail gibt es schon ein Konto." : "Registrierung fehlgeschlagen." };
   if (!data.session) return { info: "Fast fertig: Bitte bestätigen Sie Ihre E-Mail-Adresse über den Link, den wir Ihnen geschickt haben. Danach anmelden." };
   const { error: e2 } = await sb.rpc("register_company", { company_name: p.data.company, owner_name: p.data.name });
-  if (e2) return { error: "Firma konnte nicht angelegt werden." };
+  console.log("[register]", p.data.email, e2?.message ?? "ok");
+  if (e2) return { error: `Firma konnte nicht angelegt werden (${e2.message}).` };
   redirect("/firma");
 }
 
@@ -29,7 +30,9 @@ export async function createCompany(_: FormState, fd: FormData): Promise<FormSta
   const company = String(fd.get("company") ?? "").trim(), name = String(fd.get("name") ?? "").trim();
   if (company.length < 2 || name.length < 2) return { error: "Bitte Firmenname und Ihren Namen eingeben." };
   const sb = await supabaseServer();
-  const { error } = await sb.rpc("register_company", { company_name: company, owner_name: name });
-  if (error) return { error: "Firma konnte nicht angelegt werden." };
+  const { data: { user } } = await sb.auth.getUser();
+  const { data: cid, error } = await sb.rpc("register_company", { company_name: company, owner_name: name });
+  console.log("[createCompany]", user?.email, "→", cid, error?.message ?? "ok");
+  if (error) return { error: `Firma konnte nicht angelegt werden (${error.message}).` };
   redirect("/firma");
 }
