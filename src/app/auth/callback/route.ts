@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/supabase/server";
+import { baseUrl } from "@/lib/baseUrl";
 
 /** Ziel der Bestätigungs- und Passwort-Links aus Supabase-E-Mails. */
 export async function GET(req: NextRequest) {
@@ -12,6 +13,6 @@ export async function GET(req: NextRequest) {
   let ok = false;
   if (code) ok = !(await sb.auth.exchangeCodeForSession(code)).error;
   else if (tokenHash && type) ok = !(await sb.auth.verifyOtp({ token_hash: tokenHash, type })).error;
-  const dest = new URL(ok ? (type === "recovery" ? "/login?reset=1" : "/") : "/login?link=expired", url.origin);
+  const dest = new URL(ok ? (type === "recovery" ? "/login?reset=1" : "/") : "/login?link=expired", baseUrl(req));
   return NextResponse.redirect(dest);
 }
