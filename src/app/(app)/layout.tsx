@@ -10,7 +10,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="bar">
           <div className="t"><Link href="/" className="logo" style={{ textDecoration: "none" }}>D&amp;D CLEAN</Link>
             {s.role !== "client" && <small>{s.companyName}</small>}</div>
-          <UserMenu name={s.name} email={s.email} roleLabel={ROLE_LABEL[s.role]} />
+          <UserMenu name={s.name} email={s.email} roleLabel={ROLE_LABEL[s.role]} platformAdmin={s.platformAdmin} />
         </div>
         {children}
       </div>

@@ -27,6 +27,13 @@ docker compose up -d --build
 Caddy holt das HTTPS-Zertifikat automatisch. Update: `git pull && docker compose up -d --build`.
 Läuft auf dem Server schon ein Webserver für d-d-clean.de (z. B. nginx), statt Caddy dort einen Proxy auf Port 3000 setzen (`ports: ["127.0.0.1:3000:3000"]` beim Service `app`).
 
+## Plattform-Admin (Super-Admin)
+Migration `0002_platform_admin.sql` im SQL Editor ausführen, dann sich selbst eintragen:
+```sql
+insert into platform_admins(user_id) select id from auth.users where email = 'romaricdief@yahoo.fr';
+```
+Danach unter `/admin`: alle Firmen, Tarif, Sperren/Entsperren, Löschen (mit Namensbestätigung), Rechnungen an Firmen (PL-Jahr-Nr., Storno als Gegenrechnung), Rechnungsaussteller-Daten.
+
 ## Rollen & Rechte (RLS)
 | Rolle | Darf |
 |---|---|

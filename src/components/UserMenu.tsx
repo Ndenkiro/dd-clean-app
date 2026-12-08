@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).map((s) => s[0]).join("").slice(0, 2).toUpperCase();
 
-export default function UserMenu({ name, email, roleLabel }: { name: string; email: string; roleLabel: string }) {
+export default function UserMenu({ name, email, roleLabel, platformAdmin }: { name: string; email: string; roleLabel: string; platformAdmin?: boolean }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -18,6 +18,7 @@ export default function UserMenu({ name, email, roleLabel }: { name: string; ema
       <div className="umenu" hidden={!open}>
         <div className="uhead"><span className="avatar big">{initials(name)}</span><div><b>{name}</b><small>{email}</small></div></div>
         <span className="pill">{roleLabel}</span>
+        {platformAdmin && <a className="mi" href="/admin">🛡️ Plattform-Admin</a>}
         <form action="/auth/logout" method="post"><button className="mi out" type="submit">Abmelden</button></form>
       </div>
     </div>

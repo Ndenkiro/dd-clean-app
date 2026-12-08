@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC = ["/login", "/register", "/status", "/api/health", "/auth/callback"];
+const PUBLIC = ["/login", "/register", "/status", "/api/health", "/auth/callback", "/gesperrt"];
 
 export async function middleware(req: NextRequest) {
   let res = NextResponse.next({ request: req });

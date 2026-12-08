@@ -4,25 +4,42 @@ import { supabaseServer } from "./supabase/server";
 export type Role = "owner" | "admin" | "staff" | "client";
 export type Session = {
   userId: string; email: string; name: string; role: Role; companyId: string; companyName: string; clientId: string | null;
+  platformAdmin: boolean;
 };
 
-/** Angemeldeter Benutzer + seine Firma/Rolle. Leitet ohne Login bzw. ohne Mitgliedschaft um. */
+async function isPlatformAdmin(sb: Awaited<ReturnType<typeof supabaseServer>>) {
+  const { data } = await sb.rpc("is_platform_admin");
+  return data === true;
+}
+
+/** Angemeldeter Benutzer + seine Firma/Rolle. Leitet ohne Login, ohne Firma oder bei gesperrter Firma um. */
 export async function requireSession(allowed?: Role[]): Promise<Session> {
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect("/login");
-  const { data: m } = await sb
-    .from("members")
-    .select("company_id, role, display_name, email, client_id, companies(name)")
-    .eq("user_id", user.id).eq("active", true)
-    .order("created_at").limit(1).maybeSingle();
-  if (!m) redirect("/register?step=company");
+  const [{ data: m }, platformAdmin] = await Promise.all([
+    sb.from("members").select("company_id, role, display_name, email, client_id, companies(name)")
+      .eq("user_id", user.id).eq("active", true).order("created_at").limit(1).maybeSingle(),
+    isPlatformAdmin(sb),
+  ]);
+  if (!m) redirect(platformAdmin ? "/admin" : "/register?step=company");
+  const company = m.companies as unknown as { name?: string } | null;
+  if (!company) redirect(platformAdmin ? "/admin" : "/gesperrt"); // Firma gesperrt → keine Leserechte mehr
   const s: Session = {
     userId: user.id, email: m.email, name: m.display_name, role: m.role as Role, companyId: m.company_id,
-    companyName: (m.companies as unknown as { name?: string } | null)?.name ?? "", clientId: m.client_id,
+    companyName: company.name ?? "", clientId: m.client_id, platformAdmin,
   };
   if (allowed && !allowed.includes(s.role)) redirect("/");
   return s;
+}
+
+/** Nur für Plattform-Admins (Super-Admin). */
+export async function requirePlatformAdmin() {
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) redirect("/login");
+  if (!(await isPlatformAdmin(sb))) redirect("/");
+  return { sb, userId: user.id, email: user.email ?? "" };
 }
 
 export const homeFor = (r: Role) => (r === "staff" ? "/team" : r === "client" ? "/kunde" : "/firma");
