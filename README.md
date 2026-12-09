@@ -2,13 +2,16 @@
 
 Next.js 15 + Supabase (Auth, Postgres mit Row Level Security, Storage). Mandantenfähig: jede Reinigungsfirma sieht nur ihre Daten.
 
-**Stand (Schritt 1):** Login / Logout / Passwort vergessen, Firma registrieren, Rollen (Inhaber, Admin, Mitarbeiter, Kunde), Objekte anlegen · bearbeiten · löschen (archivieren), öffentlicher Live-Status-Link, komplettes Datenbankschema für die nächsten Schritte.
+**Stand (Schritt 2):** Team-Einladungen, Einsatzplanung, Mitarbeiter-App (Checkliste, Fotos, Unterschrift, Zeit). Davor **Schritt 1:** Login / Logout / Passwort vergessen, Firma registrieren, Rollen (Inhaber, Admin, Mitarbeiter, Kunde), Objekte anlegen · bearbeiten · löschen (archivieren), öffentlicher Live-Status-Link, komplettes Datenbankschema für die nächsten Schritte.
 
 ## 1. Supabase einrichten
 1. Projekt auf supabase.com anlegen – **Region: Frankfurt (eu-central-1)**.
 2. *SQL Editor* → Inhalt von `supabase/migrations/0001_init.sql` ausführen.
 3. *Authentication → URL Configuration*: Site URL `https://app.d-d-clean.de`, Redirect URL `https://app.d-d-clean.de/**`.
 4. *Project Settings → API*: URL und `anon`-Key in `.env` eintragen (Vorlage: `.env.example`). Den `service_role`-Key nur auf dem Server, nie ins Git.
+
+## Migrationen
+Im SQL Editor der Reihe nach ausführen: `0001` … `0005` (jede nur einmal).
 
 ## 2. Lokal starten
 ```bash

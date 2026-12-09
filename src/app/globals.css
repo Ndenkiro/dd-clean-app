@@ -456,3 +456,8 @@ a.ghost{color:var(--brand);font-weight:600;text-decoration:none;font-size:14px}
 .cols-grid{display:grid;gap:12px}
 @media (min-width:900px){.wide .cols-grid{grid-template-columns:1fr 1fr}}
 .bar .t small{display:block}
+.tabs a{flex:1 0 auto;text-align:center;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 12px;font-weight:700;font-size:14px;color:var(--ink);text-decoration:none}
+.tabs a.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.fixed-run{position:fixed;inset:0;overflow-y:auto;background:var(--bg);z-index:6;padding-bottom:112px}
+.fixed-run > .bar,.fixed-run > main{max-width:520px;margin-left:auto;margin-right:auto}
+.fixed-run .bar{top:0}

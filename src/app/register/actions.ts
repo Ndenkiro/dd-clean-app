@@ -36,3 +36,18 @@ export async function createCompany(_: FormState, fd: FormData): Promise<FormSta
   if (error) return { error: `Firma konnte nicht angelegt werden (${error.message}).` };
   redirect("/firma");
 }
+
+/** Registrierung über einen Einladungslink (Mitarbeiter / Admin). */
+export async function registerInvite(token: string, _: FormState, fd: FormData): Promise<FormState> {
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  const password = String(fd.get("password") ?? "");
+  if (password.length < 8) return { error: "Das Passwort braucht mindestens 8 Zeichen." };
+  if (fd.get("terms") !== "on") return { error: "Bitte AGB und Datenschutz akzeptieren." };
+  const sb = await supabaseServer();
+  const { data: info } = await sb.rpc("invite_info", { tok: token });
+  if (!info || (info as { email: string }).email.toLowerCase() !== email) return { error: "Die Einladung ist ungültig oder schon angenommen." };
+  const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name: (info as { name: string }).name }, emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback` } });
+  if (error) return { error: error.message.includes("registered") ? "Für diese E-Mail gibt es schon ein Konto – bitte einfach anmelden." : "Registrierung fehlgeschlagen." };
+  if (!data.session) return { info: "Fast fertig: Bitte bestätigen Sie Ihre E-Mail über den Link, den wir geschickt haben. Danach anmelden." };
+  redirect("/");
+}

@@ -5,6 +5,8 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { PROPERTY_TYPES, SERVICES, buildChecklist, taskCount, eur, type RoomCounts, type Service, type PropertyType } from "@/lib/catalog";
 import PropertyForm from "../PropertyForm";
 import DeleteProperty from "./DeleteProperty";
+import PlanForm from "../../einsaetze/PlanForm";
+import { StatusPill, dayLabel, hm, type MissionRow } from "@/lib/missions";
 
 export default async function PropertyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }) {
   const s = await requireSession(["owner", "admin"]);
@@ -17,7 +19,13 @@ export default async function PropertyPage({ params, searchParams }: { params: P
     type: p.type as PropertyType, service: p.service as Service, rooms: p.rooms as RoomCounts, priceMode: p.price_mode, price: Number(p.price), access: p.access_notes ?? "" }} />;
 
   const list = buildChecklist(p.rooms as RoomCounts, p.service as Service);
-  const { count: planned } = await sb.from("missions").select("id", { count: "exact", head: true }).eq("property_id", id).eq("status", "planned");
+  const [{ count: planned }, { data: staffRows }, { data: missions }] = await Promise.all([
+    sb.from("missions").select("id", { count: "exact", head: true }).eq("property_id", id).eq("status", "planned"),
+    sb.from("members").select("user_id,display_name,role").eq("company_id", s.companyId).eq("active", true).in("role", ["staff", "admin", "owner"]).order("display_name"),
+    sb.from("missions").select("id,scheduled_date,scheduled_time,status,staff_user_id,checklist,checks,started_at,ended_at").eq("property_id", id).neq("status", "cancelled").order("scheduled_date", { ascending: false }).limit(20),
+  ]);
+  const staff = (staffRows ?? []).sort((a, b) => (a.role === "staff" ? 0 : 1) - (b.role === "staff" ? 0 : 1)).map((r) => ({ id: r.user_id as string, name: r.display_name as string }));
+  const nameOf = (uid: string | null) => staff.find((x) => x.id === uid)?.name ?? "–";
   return (
     <main className="narrow enter">
       <p><Link className="ghost" href="/firma">‹ Übersicht</Link></p>
@@ -38,7 +46,13 @@ export default async function PropertyPage({ params, searchParams }: { params: P
         <Link className="btn2" style={{ textAlign: "center", textDecoration: "none", marginTop: 0 }} href={`/firma/objekte/${p.id}?edit=1`}>✏️ Bearbeiten</Link>
         <DeleteProperty id={p.id} name={p.name} planned={planned ?? 0} />
       </div>
-      <div className="empty" style={{ marginTop: 20 }}>Einsatzplanung folgt im nächsten Schritt.</div>
+      <PlanForm propertyId={p.id} staff={staff} airbnb={p.service === "airbnb"} />
+      <div className="sec-h"><h3>Einsätze für dieses Objekt</h3><small>{missions?.length ?? 0}</small></div>
+      {missions?.length ? (missions as MissionRow[]).map((m) => (
+        <Link key={m.id} className="job" style={{ textDecoration: "none", color: "inherit" }} href={`/firma/einsaetze/${m.id}`}>
+          <div className="row"><h3>👤 {nameOf(m.staff_user_id)}</h3><span className="time">{dayLabel(m.scheduled_date)} {hm(m.scheduled_time)}</span></div>
+          <StatusPill m={m} />
+        </Link>)) : <div className="empty">Noch kein Einsatz geplant.</div>}
     </main>
   );
 }

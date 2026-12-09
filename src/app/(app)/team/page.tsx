@@ -1,5 +1,32 @@
+import Link from "next/link";
 import { requireSession } from "@/lib/session";
+import { supabaseServer } from "@/lib/supabase/server";
+import { StatusPill, dayLabel, hm, progress, type MissionRow } from "@/lib/missions";
+
 export default async function TeamHome() {
-  const s = await requireSession(["staff"]);
-  return <main className="enter"><h2>Hallo {s.name.split(" ")[0]}</h2><p className="sub">Deine Einsätze erscheinen hier, sobald die Einsatzplanung freigeschaltet ist.</p></main>;
+  const s = await requireSession(["staff", "admin", "owner"]);
+  const sb = await supabaseServer();
+  const since = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+  const { data } = await sb.from("missions")
+    .select("id,scheduled_date,scheduled_time,status,staff_user_id,checklist,checks,started_at,ended_at,guest_checkin,properties(name,address)")
+    .eq("staff_user_id", s.userId).neq("status", "cancelled").gte("scheduled_date", since)
+    .order("scheduled_date").order("scheduled_time").limit(30);
+  const ms = (data ?? []) as unknown as (MissionRow & { guest_checkin: string | null; properties: { name: string; address: string } })[];
+  const today = new Date().toISOString().slice(0, 10);
+  const open = ms.filter((m) => m.status !== "done"), done = ms.filter((m) => m.status === "done");
+  return (
+    <main className="enter">
+      <h2>Hallo {s.name.split(" ")[0]}</h2>
+      <p className="sub">{new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })} · {open.filter((m) => m.scheduled_date === today).length} Einsätze heute</p>
+      <div className="sec-h"><h3>Meine Einsätze</h3><small>{open.length}</small></div>
+      {open.length ? open.map((m) => (
+        <Link key={m.id} className="job" style={{ textDecoration: "none", color: "inherit" }} href={`/team/einsatz/${m.id}`}>
+          <div className="row"><h3>{m.properties.name}</h3><span className="time">{dayLabel(m.scheduled_date)} {hm(m.scheduled_time)}</span></div>
+          <p>{m.properties.address}{m.guest_checkin ? ` · Check-in Gast ${hm(m.guest_checkin)}` : ""} · {progress(m).total} Aufgaben</p>
+          <StatusPill m={m} />
+        </Link>)) : <div className="empty">Keine offenen Einsätze. 🎉</div>}
+      {!!done.length && <><div className="sec-h"><h3>Erledigt</h3></div>
+        {done.map((m) => <div key={m.id} className="job"><div className="row"><h3>{m.properties.name}</h3><span className="time">{dayLabel(m.scheduled_date)}</span></div><StatusPill m={m} /></div>)}</>}
+    </main>
+  );
 }

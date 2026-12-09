@@ -17,6 +17,7 @@ export async function requireSession(allowed?: Role[]): Promise<Session> {
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect("/login");
+  await sb.rpc("accept_pending_invites"); // offene Einladungen für diese (bestätigte) E-Mail annehmen
   const [{ data: m, error: memErr }, platformAdmin] = await Promise.all([
     sb.from("members").select("company_id, role, display_name, email, client_id, companies(name)")
       .eq("user_id", user.id).eq("active", true).order("created_at").limit(1).maybeSingle(),
