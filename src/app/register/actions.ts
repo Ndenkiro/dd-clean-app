@@ -17,7 +17,8 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   if (!p.success) return { error: p.error.issues[0].message };
   const sb = await supabaseServer();
   const { data, error } = await sb.auth.signUp({ email: p.data.email, password: p.data.password, options: { data: { name: p.data.name }, emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback` } });
-  if (error) return { error: error.message.includes("registered") ? "Für diese E-Mail gibt es schon ein Konto." : "Registrierung fehlgeschlagen." };
+  console.log("[register]", p.data.email, error?.message ?? "ok");
+  if (error) return { error: error.message.includes("registered") ? "Für diese E-Mail gibt es schon ein Konto." : `Registrierung fehlgeschlagen (${error.message}).` };
   if (!data.session) return { info: "Fast fertig: Bitte bestätigen Sie Ihre E-Mail-Adresse über den Link, den wir Ihnen geschickt haben. Danach anmelden." };
   const { error: e2 } = await sb.rpc("register_company", { company_name: p.data.company, owner_name: p.data.name });
   console.log("[register]", p.data.email, e2?.message ?? "ok");
@@ -47,7 +48,9 @@ export async function registerInvite(token: string, _: FormState, fd: FormData):
   const { data: info } = await sb.rpc("invite_info", { tok: token });
   if (!info || (info as { email: string }).email.toLowerCase() !== email) return { error: "Die Einladung ist ungültig oder schon angenommen." };
   const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name: (info as { name: string }).name }, emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback` } });
-  if (error) return { error: error.message.includes("registered") ? "Für diese E-Mail gibt es schon ein Konto – bitte einfach anmelden." : "Registrierung fehlgeschlagen." };
+  console.log("[registerInvite]", email, error?.message ?? "ok");
+  if (error) return { error: error.message.includes("registered") ? "Für diese E-Mail gibt es schon ein Konto – bitte einfach anmelden."
+    : /rate limit/i.test(error.message) ? "Zu viele E-Mails in kurzer Zeit – bitte in einer Stunde erneut versuchen." : `Registrierung fehlgeschlagen (${error.message}).` };
   if (!data.session) return { info: "Fast fertig: Bitte bestätigen Sie Ihre E-Mail über den Link, den wir geschickt haben. Danach anmelden." };
   redirect("/");
 }
