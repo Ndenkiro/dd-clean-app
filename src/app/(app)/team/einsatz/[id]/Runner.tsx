@@ -50,7 +50,7 @@ export default function Runner(p: Props) {
 
   const total = p.checklist.reduce((n, r) => n + r.items.length, 0);
   const doneN = Object.values(checks).reduce((n, a) => n + a.filter(Boolean).length, 0);
-  const roomDone = (k: string) => checks[k]?.every(Boolean) && (photos[k]?.length ?? 0) > 0;
+  const roomDone = (k: string) => !!checks[k]?.every(Boolean);
   const missing = p.checklist.filter((r) => !roomDone(r.key));
 
   const bar = (title: string, back?: () => void) => (
@@ -92,10 +92,10 @@ export default function Runner(p: Props) {
             {(photos[r.key] ?? []).map((u) => <img key={u} src={u} alt={`Foto ${r.name}`} />)}
             <label className="addphoto">{uploading ? "…" : <>＋<br />Foto</>}<input type="file" accept="image/*" capture="environment" disabled={uploading} onChange={(e) => onPhoto(e.target.files?.[0])} /></label>
           </div>
-          <p className={`hint ${(photos[r.key]?.length ?? 0) ? "" : "warn"}`}>{(photos[r.key]?.length ?? 0) ? "Foto gespeichert – erscheint im Bericht." : "Mindestens ein Foto vom fertigen Raum aufnehmen."}</p>
+          <p className="hint">{(photos[r.key]?.length ?? 0) ? "Foto gespeichert – erscheint im Bericht für den Kunden." : "Foto optional – hilft dem Kunden aber sehr."}</p>
         </main>
         <div className="dock"><div className="in"><button className="cta" onClick={() => { if (roomDone(r.key)) toast(`${r.name} erledigt ✨`); setView({ v: "home" }); }}>
-          {c.every(Boolean) ? ((photos[r.key]?.length ?? 0) ? "Raum fertig" : "Raum fertig – Foto fehlt noch") : `Zurück (${c.filter((x) => !x).length} offen)`}</button></div></div>
+          {c.every(Boolean) ? "Raum fertig" : `Zurück (${c.filter((x) => !x).length} offen)`}</button></div></div>
         {msg && <div className="toast show">{msg}</div>}
       </div>);
   }
@@ -130,13 +130,13 @@ export default function Runner(p: Props) {
           <p className="sub">{p.service} · {total} Aufgaben. Die Zeit startet mit „Reinigung starten“.{p.checkin ? ` Gast-Check-in um ${p.checkin.slice(0, 5)}.` : ""}</p>
           {p.access && <div className="card" style={{ marginTop: 0 }}>🔑 {p.access}</div>}
           {p.note && <div className="card" style={{ marginTop: 0 }}>📝 {p.note}</div>}
-        </> : <><h2>{doneN} von {total} erledigt</h2><p className="sub">Pro Raum alle Punkte abhaken und mindestens ein Foto aufnehmen.</p></>}
+        </> : <><h2>{doneN} von {total} erledigt</h2><p className="sub">Pro Raum alle Punkte abhaken. Fotos sind optional, aber für den Kunden wertvoll.</p></>}
         <div className="rooms">
           {p.checklist.map((r) => { const c = checks[r.key], n = c.filter(Boolean).length, ph = photos[r.key]?.length ?? 0, ok = roomDone(r.key);
             return <button key={r.key} className={`tile ${ok ? "done" : ""}`} disabled={!started} onClick={() => setView({ v: "room", room: r.key })} aria-label={`${r.name}, ${n} von ${c.length}`}>
               <span className="fill" style={{ height: `${Math.round(n / c.length * 100)}%` }} />
               <span className="ic">{r.icon}</span>
-              <span><b>{r.name}</b><span className="meta">{ok ? "✓ fertig" : `${n}/${c.length}`} <span className={`cam ${!ph && n === c.length ? "miss" : ""}`}>📷 {ph}</span></span></span>
+              <span><b>{r.name}</b><span className="meta">{ok ? "✓ fertig" : `${n}/${c.length}`} <span className="cam">📷 {ph}</span></span></span>
             </button>; })}
         </div>
         {started && <button className="linkrow" onClick={() => setView({ v: "notes" })}><span>📝</span><div><b>Anmerkungen &amp; Nachfüllen</b><small>{refill.length ? refill.join(", ") : "Fundsachen, fehlendes Material, Schäden"}</small></div><span aria-hidden="true">›</span></button>}
@@ -145,7 +145,7 @@ export default function Runner(p: Props) {
         {!started
           ? <button className="cta" disabled={busy} onClick={() => startT(async () => { const r = await startMission(p.id); if ("error" in r && r.error) return toast(r.error); setStarted(Date.now()); setStatus("running"); toast("Zeiterfassung gestartet"); })}>Reinigung starten</button>
           : <button className="cta" disabled={!!missing.length} onClick={() => setView({ v: "sign" })}>
-              {!missing.length ? "Zur Unterschrift" : doneN < total ? `Noch ${total - doneN} Punkte offen` : `Fotos fehlen: ${missing.map((r) => r.name).join(", ")}`}</button>}
+              {!missing.length ? "Zur Unterschrift" : `Noch ${total - doneN} Punkte offen`}</button>}
       </div></div>
       {msg && <div className="toast show">{msg}</div>}
     </div>);
