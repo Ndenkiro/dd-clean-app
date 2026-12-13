@@ -30,7 +30,7 @@ export default async function FirmaHome() {
     </Link>);
   return (
     <main className="enter">
-      <FirmaNav active="home" />
+      <FirmaNav active="home" owner={s.role === "owner"} />
       <h2>Guten {h < 11 ? "Morgen" : h < 18 ? "Tag" : "Abend"}, {s.name.split(" ")[0]}</h2>
       <p className="sub">{new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })} · {s.companyName}</p>
       <div className="kpis">

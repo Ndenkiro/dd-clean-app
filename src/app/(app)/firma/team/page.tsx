@@ -14,7 +14,7 @@ export default async function TeamPage() {
   ]);
   return (
     <main className="enter">
-      <FirmaNav active="team" />
+      <FirmaNav active="team" owner={s.role === "owner"} />
       <h2>Team</h2>
       <p className="sub">Mitarbeiter und Admins einladen. Sie sehen nur ihre eigenen Einsätze.</p>
       <div className="cols">

@@ -1,11 +1,14 @@
 import Link from "next/link";
 
-export default function FirmaNav({ active }: { active: "home" | "team" }) {
+export default function FirmaNav({ active, owner }: { active: "home" | "team" | "rechnungen"; owner?: boolean }) {
+  const tab = (href: string, key: string, label: string) =>
+    <Link href={href} aria-current={active === key ? "page" : undefined} className={active === key ? "on" : ""}>{label}</Link>;
   return (
     <div className="tabs" role="navigation" aria-label="Bereich">
-      <Link href="/firma" aria-current={active === "home" ? "page" : undefined} className={active === "home" ? "on" : ""}>📋 Planung</Link>
+      {tab("/firma", "home", "📋 Planung")}
       <Link href="/team">🧹 Meine Einsätze</Link>
-      <Link href="/firma/team" aria-current={active === "team" ? "page" : undefined} className={active === "team" ? "on" : ""}>👥 Team</Link>
+      {tab("/firma/team", "team", "👥 Team")}
+      {owner && tab("/firma/rechnungen", "rechnungen", "💶 Rechnungen")}
     </div>
   );
 }

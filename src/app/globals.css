@@ -474,3 +474,5 @@ a.ghost{color:var(--brand);font-weight:600;text-decoration:none;font-size:14px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .status-page .photos img{width:96px;height:96px}
 @media print{.status-page .bar{display:none}}
+.paper{position:relative;overflow:hidden;background:#fff;color:#1b2333;border-radius:10px;padding:22px 20px;font-size:13px;line-height:1.5;box-shadow:0 2px 14px rgba(15,26,46,.12)}
+@media print{body{background:#fff}.bar,.dock,.noprint,.tabs{display:none!important}.app{max-width:none}main{padding:0}.paper{box-shadow:none;padding:0;font-size:11pt}}
