@@ -37,6 +37,12 @@ insert into platform_admins(user_id) select id from auth.users where email = 'ro
 ```
 Danach unter `/admin`: alle Firmen, Tarif, Sperren/Entsperren, Löschen (mit Namensbestätigung), Rechnungen an Firmen (PL-Jahr-Nr., Storno als Gegenrechnung), Rechnungsaussteller-Daten.
 
+## Smoobu & Hostaway
+1. Migration `0011_integrations_sync.sql` ausführen.
+2. In `.env` auf dem Server ergänzen: `SUPABASE_SERVICE_ROLE_KEY` (Secret key aus Supabase), `INTEGRATION_KEY` (`openssl rand -base64 32`), `CRON_SECRET` (`openssl rand -hex 24`).
+3. `docker compose up -d --build` – der Dienst `cron` gleicht alle 30 Min. ab.
+4. In der App: Buchungen → Konto verbinden → Inserate den Objekten zuordnen → Webhook-URL beim Vermieter eintragen.
+
 ## Rollen & Rechte (RLS)
 | Rolle | Darf |
 |---|---|

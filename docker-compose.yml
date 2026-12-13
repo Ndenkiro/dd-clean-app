@@ -11,6 +11,17 @@ services:
     restart: unless-stopped
     expose: ["3000"]
 
+  cron:    # Abgleich Smoobu/Hostaway alle 30 Minuten
+    image: alpine:3.20
+    restart: unless-stopped
+    env_file: .env
+    depends_on: [app]
+    command: >
+      sh -c "apk add --no-cache curl >/dev/null &&
+             while true; do sleep 1800;
+               curl -fsS -m 300 -X POST -H \"Authorization: Bearer $$CRON_SECRET\" http://app:3000/api/integrations/sync >/dev/null || echo sync-failed;
+             done"
+
   caddy:   # HTTPS automatisch (Let's Encrypt) für app.d-d-clean.de
     image: caddy:2-alpine
     restart: unless-stopped

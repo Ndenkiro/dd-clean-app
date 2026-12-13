@@ -486,3 +486,6 @@ a.ghost{color:var(--brand);font-weight:600;text-decoration:none;font-size:14px}
 .logobox img{max-width:100%;max-height:100%;object-fit:contain}
 .plogoimg{max-height:56px;max-width:200px;object-fit:contain;display:block;margin-bottom:6px}
 .pfoot{margin-top:18px;padding-top:10px;border-top:1px solid #d3e1ec;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:11px;color:#5a6b81}
+.maprow2{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.maprow2 select,.maprow2 input{padding:9px 10px;font-size:14px}
+@media (min-width:700px){.maprow2{grid-template-columns:1.2fr 1.3fr 100px 1.3fr auto;align-items:center}}
