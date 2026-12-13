@@ -481,3 +481,8 @@ a.ghost{color:var(--brand);font-weight:600;text-decoration:none;font-size:14px}
 .pfrom{color:#5a6b81;font-size:12px;margin-top:4px}
 .pmeta{text-align:right;font-size:12px;color:#5a6b81;white-space:nowrap}
 .pmeta b{color:#1b2333;font-size:16px}
+.cologo{height:34px;max-width:120px;object-fit:contain;background:#fff;border-radius:8px;padding:3px}
+.logobox{width:140px;height:90px;border:1px dashed var(--line);border-radius:12px;display:grid;place-items:center;background:#fff;color:var(--muted);font-size:13px;overflow:hidden}
+.logobox img{max-width:100%;max-height:100%;object-fit:contain}
+.plogoimg{max-height:56px;max-width:200px;object-fit:contain;display:block;margin-bottom:6px}
+.pfoot{margin-top:18px;padding-top:10px;border-top:1px solid #d3e1ec;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:11px;color:#5a6b81}

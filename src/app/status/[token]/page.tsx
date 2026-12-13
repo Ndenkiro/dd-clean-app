@@ -1,10 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
 import { SERVICES, type ChecklistRoom, type Service } from "@/lib/catalog";
+import { logoUrl } from "@/lib/logo";
 
 export const dynamic = "force-dynamic";
 
 type Status = {
-  company: string; property: string; address: string; service: Service; date: string; time: string; checkin: string | null; staff: string;
+  company: string; logo: string | null; color: string | null; phone: string | null; email: string | null; property: string; address: string; service: Service; date: string; time: string; checkin: string | null; staff: string;
   status: string; started_at: string | null; ended_at: string | null; checklist: ChecklistRoom[]; checks: Record<string, boolean[]>;
   photos: { room: string; path: string }[]; refill: string[] | null; found: string | null; remarks: string | null;
 };
@@ -35,7 +36,11 @@ export default async function StatusPage({ params }: { params: Promise<{ token: 
   return (
     <div className="app status-page">
       {phase < 2 && <meta httpEquiv="refresh" content="15" />}
-      <div className="bar"><div className="t"><small>{s.company} · Reinigungsbericht</small><span className="logo">D&amp;D CLEAN</span></div>{phase === 1 && <span className="timer">● LIVE</span>}</div>
+      <div className="bar" style={s.color ? { background: s.color } : undefined}>
+        <div className="t" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          {s.logo && <img className="cologo" src={logoUrl(s.logo)!} alt="" />}
+          <div><small>Reinigungsbericht</small><span className="logo" style={{ color: "#fff" }}>{s.company}</span></div></div>
+        {phase === 1 && <span className="timer">● LIVE</span>}</div>
       <main>
         <h2>{s.property}</h2>
         <p className="sub">{s.address} · {SERVICES[s.service].name}</p>
@@ -74,7 +79,8 @@ export default async function StatusPage({ params }: { params: Promise<{ token: 
               {s.remarks && <p style={{ margin: "4px 0" }}><b>Anmerkung:</b> {s.remarks}</p>}
             </div>) : null}
         </div>
-        <p className="hint" style={{ textAlign: "center", marginTop: 20 }}>{phase < 2 ? "Diese Seite aktualisiert sich automatisch alle 15 Sekunden." : `Bericht erstellt von ${s.company}.`}</p>
+        <p className="hint" style={{ textAlign: "center", marginTop: 20 }}>{phase < 2 ? "Diese Seite aktualisiert sich automatisch alle 15 Sekunden." : `Bericht erstellt von ${s.company}.`}
+          {(s.phone || s.email) && <><br />Fragen? {s.phone && <a className="ghost" href={`tel:${s.phone}`}>{s.phone}</a>}{s.phone && s.email && " · "}{s.email && <a className="ghost" href={`mailto:${s.email}`}>{s.email}</a>}</>}</p>
       </main>
     </div>
   );
