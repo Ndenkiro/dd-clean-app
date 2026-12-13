@@ -23,3 +23,7 @@ export function StatusPill({ m }: { m: MissionRow }) {
   if (m.status === "cancelled") return <span className="pill grey">Storniert</span>;
   return <span className="pill">Geplant</span>;
 }
+
+/** Nicht erledigte Einsätze verschwinden 2 Tage nach dem geplanten Datum aus allen Listen (bleiben in der Datenbank). */
+export const STALE_DAYS = 2;
+export const staleCutoff = () => new Date(Date.now() - STALE_DAYS * 864e5).toISOString().slice(0, 10);

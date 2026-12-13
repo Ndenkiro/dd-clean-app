@@ -6,7 +6,7 @@ import { PROPERTY_TYPES, SERVICES, buildChecklist, taskCount, eur, type RoomCoun
 import PropertyForm from "../PropertyForm";
 import DeleteProperty from "./DeleteProperty";
 import PlanForm from "../../einsaetze/PlanForm";
-import { StatusPill, dayLabel, hm, type MissionRow } from "@/lib/missions";
+import { StatusPill, dayLabel, hm, staleCutoff, type MissionRow } from "@/lib/missions";
 
 export default async function PropertyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }) {
   const s = await requireSession(["owner", "admin"]);
@@ -22,7 +22,7 @@ export default async function PropertyPage({ params, searchParams }: { params: P
   const [{ count: planned }, { data: staffRows }, { data: missions }] = await Promise.all([
     sb.from("missions").select("id", { count: "exact", head: true }).eq("property_id", id).eq("status", "planned"),
     sb.from("members").select("user_id,display_name,role").eq("company_id", s.companyId).eq("active", true).in("role", ["staff", "admin", "owner"]).order("display_name"),
-    sb.from("missions").select("id,scheduled_date,scheduled_time,status,staff_user_id,checklist,checks,started_at,ended_at").eq("property_id", id).neq("status", "cancelled").order("scheduled_date", { ascending: false }).limit(20),
+    sb.from("missions").select("id,scheduled_date,scheduled_time,status,staff_user_id,checklist,checks,started_at,ended_at").eq("property_id", id).neq("status", "cancelled").or(`status.eq.done,scheduled_date.gte.${staleCutoff()}`).order("scheduled_date", { ascending: false }).limit(20),
   ]);
   const staff = (staffRows ?? []).sort((a, b) => (a.role === "staff" ? 0 : 1) - (b.role === "staff" ? 0 : 1)).map((r) => ({ id: r.user_id as string, name: r.display_name as string }));
   const nameOf = (uid: string | null) => staff.find((x) => x.id === uid)?.name ?? "–";

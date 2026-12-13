@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { requireSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
-import { StatusPill, dayLabel, hm, progress, type MissionRow } from "@/lib/missions";
+import { StatusPill, dayLabel, hm, progress, staleCutoff, type MissionRow } from "@/lib/missions";
 
 export default async function TeamHome() {
   const s = await requireSession(["staff", "admin", "owner"]);
   const sb = await supabaseServer();
-  const since = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+  const since = staleCutoff();
   const { data } = await sb.from("missions")
     .select("id,scheduled_date,scheduled_time,status,staff_user_id,checklist,checks,started_at,ended_at,guest_checkin,properties(name,address)")
     .eq("staff_user_id", s.userId).neq("status", "cancelled").gte("scheduled_date", since)

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { PROPERTY_TYPES, SERVICES, buildChecklist, taskCount, eur, type RoomCounts, type Service, type PropertyType } from "@/lib/catalog";
-import { StatusPill, dayLabel, hm, progress, type MissionRow } from "@/lib/missions";
+import { StatusPill, dayLabel, hm, progress, staleCutoff, type MissionRow } from "@/lib/missions";
 import FirmaNav from "./FirmaNav";
 
 export default async function FirmaHome() {
@@ -12,7 +12,7 @@ export default async function FirmaHome() {
   const cols = "id,scheduled_date,scheduled_time,status,staff_user_id,checklist,checks,started_at,ended_at,property_id";
   const [{ data: props }, { data: upcoming }, { data: done }, { data: team }] = await Promise.all([
     sb.from("properties").select("id,name,address,type,service,rooms,price,price_mode,clients(name)").eq("company_id", s.companyId).is("archived_at", null).order("name"),
-    sb.from("missions").select(cols).eq("company_id", s.companyId).in("status", ["planned", "running"]).gte("scheduled_date", new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)).order("scheduled_date").order("scheduled_time").limit(40),
+    sb.from("missions").select(cols).eq("company_id", s.companyId).in("status", ["planned", "running"]).gte("scheduled_date", staleCutoff()).order("scheduled_date").order("scheduled_time").limit(40),
     sb.from("missions").select(cols).eq("company_id", s.companyId).eq("status", "done").order("ended_at", { ascending: false }).limit(6),
     sb.from("members").select("user_id,display_name,role").eq("company_id", s.companyId).eq("active", true).in("role", ["staff", "admin", "owner"]),
   ]);
