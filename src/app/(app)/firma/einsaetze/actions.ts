@@ -51,3 +51,16 @@ export async function reassignMission(id: string, fd: FormData) {
   await sb.from("missions").update({ staff_user_id: staff }).eq("id", id).eq("company_id", s.companyId).eq("status", "planned");
   revalidatePath(`/firma/einsaetze/${id}`);
 }
+
+export async function deleteMission(id: string, propertyId: string): Promise<MState> {
+  const s = await requireSession(["owner", "admin"]);
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("delete_mission", { c: s.companyId, mid: id });
+  if (error) return { error: error.message.includes("billed") ? "Bereits abgerechnet – zuerst die Rechnung/Abrechnung stornieren oder löschen." : "Löschen fehlgeschlagen." };
+  const paths = (data as string[]) ?? [];
+  const photos = paths.filter((p) => !p.endsWith("signature.png")), sigs = paths.filter((p) => p.endsWith("signature.png"));
+  if (photos.length) await sb.storage.from("photos").remove(photos);
+  if (sigs.length) await sb.storage.from("signatures").remove(sigs);
+  revalidatePath("/firma"); revalidatePath(`/firma/objekte/${propertyId}`);
+  redirect(`/firma/objekte/${propertyId}`);
+}

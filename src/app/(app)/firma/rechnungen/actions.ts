@@ -50,3 +50,12 @@ export async function createStaffStatement(userId: string, from: string, to: str
   revalidatePath("/firma/rechnungen");
   redirect(`/firma/rechnungen/${data}`);
 }
+
+export async function deleteDocument(docId: string) {
+  const s = await requireSession(["owner"]);
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("delete_document", { c: s.companyId, p_doc: docId });
+  if (error) redirect(`/firma/rechnungen/${docId}?del=${encodeURIComponent(error.message)}`);
+  revalidatePath("/firma/rechnungen");
+  redirect("/firma/rechnungen");
+}

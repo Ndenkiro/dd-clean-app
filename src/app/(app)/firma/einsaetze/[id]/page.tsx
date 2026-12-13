@@ -6,6 +6,7 @@ import { SERVICES, type Service } from "@/lib/catalog";
 import { StatusPill, dayLabel, hm, clock, progress, type MissionRow } from "@/lib/missions";
 import { cancelMission, reassignMission } from "../actions";
 import CopyLink from "./CopyLink";
+import DeleteMission from "./DeleteMission";
 
 export default async function MissionPage({ params }: { params: Promise<{ id: string }> }) {
   const s = await requireSession(["owner", "admin"]);
@@ -14,7 +15,8 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
   const { data: m } = await sb.from("missions").select("*, properties(id,name,address)").eq("id", id).eq("company_id", s.companyId).maybeSingle();
   if (!m) notFound();
   const mission = m as MissionRow & { properties: { id: string; name: string; address: string }; guest_checkin: string | null; note: string | null;
-    service: Service; status_token: string; refill: string[]; found_items: string | null; remarks: string | null; handover: string | null; signature_path: string | null };
+    service: Service; status_token: string; refill: string[]; found_items: string | null; remarks: string | null; handover: string | null; signature_path: string | null;
+    billed_invoice_id: string | null; billed_staff_doc_id: string | null };
   const [{ data: staffRows }, { data: photos }] = await Promise.all([
     sb.from("members").select("user_id,display_name").eq("company_id", s.companyId).eq("active", true).in("role", ["staff", "admin", "owner"]),
     sb.from("mission_photos").select("room_key,storage_path").eq("mission_id", id),
@@ -63,6 +65,7 @@ export default async function MissionPage({ params }: { params: Promise<{ id: st
         </form>
         <form action={cancelMission.bind(null, mission.id)}><button className="reset" type="submit">Einsatz stornieren</button></form>
       </>}
+      <div style={{ marginTop: 18 }}><DeleteMission id={mission.id} propertyId={mission.properties.id} billed={!!(mission.billed_invoice_id || mission.billed_staff_doc_id)} /></div>
     </main>
   );
 }
