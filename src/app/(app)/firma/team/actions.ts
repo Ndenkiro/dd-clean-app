@@ -51,3 +51,13 @@ export async function setActive(userId: string, active: boolean) {
   await sb.from("members").update({ active }).eq("company_id", s.companyId).eq("user_id", userId);
   revalidatePath("/firma/team");
 }
+
+export async function setRate(userId: string, fd: FormData) {
+  const s = await requireSession(["owner"]);
+  const rate = Number(String(fd.get("rate") ?? "").replace(",", "."));
+  const status = String(fd.get("status") ?? "employee");
+  if (!["employee", "freelance_small", "freelance_vat"].includes(status) || !(rate >= 0 && rate <= 500)) return;
+  const sb = await supabaseServer();
+  await sb.from("members").update({ hourly_rate: rate, staff_status: status }).eq("company_id", s.companyId).eq("user_id", userId);
+  revalidatePath("/firma/team");
+}

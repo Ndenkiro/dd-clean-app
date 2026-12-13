@@ -2,14 +2,14 @@ import Link from "next/link";
 import { requireSession, ROLE_LABEL, type Role } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import InviteForm from "./InviteForm";
-import { revokeInvite, setActive } from "./actions";
+import { revokeInvite, setActive, setRate } from "./actions";
 import FirmaNav from "../FirmaNav";
 
 export default async function TeamPage() {
   const s = await requireSession(["owner", "admin"]);
   const sb = await supabaseServer();
   const [{ data: members }, { data: invites }] = await Promise.all([
-    sb.from("members").select("user_id,display_name,email,role,hourly_rate,active").eq("company_id", s.companyId).neq("role", "client").order("created_at"),
+    sb.from("members").select("user_id,display_name,email,role,hourly_rate,staff_status,active").eq("company_id", s.companyId).neq("role", "client").order("created_at"),
     sb.from("invites").select("id,display_name,email,role,created_at").eq("company_id", s.companyId).is("accepted_at", null).order("created_at", { ascending: false }),
   ]);
   return (
@@ -27,6 +27,14 @@ export default async function TeamPage() {
               {s.role === "owner" && m.user_id !== s.userId && m.role !== "owner" && (
                 <form action={setActive.bind(null, m.user_id, !m.active)}><button className="ghost" type="submit">{m.active ? "Deaktivieren" : "Aktivieren"}</button></form>)}
             </div>))}
+          {s.role === "owner" && members?.filter((m) => m.role !== "client").map((m) => (
+            <form key={"r" + m.user_id} action={setRate.bind(null, m.user_id)} className="pw" style={{ margin: "-2px 0 10px 48px", flexWrap: "wrap" }}>
+              <input type="number" name="rate" min={0} step={0.5} defaultValue={m.hourly_rate ?? ""} placeholder="€/Std." aria-label={`Stundensatz ${m.display_name}`} style={{ maxWidth: 110 }} />
+              <select name="status" defaultValue={m.staff_status ?? "employee"} aria-label={`Status ${m.display_name}`} style={{ maxWidth: 230 }}>
+                <option value="employee">Angestellt / Minijob</option><option value="freelance_small">Selbstständig (Kleinunt.)</option><option value="freelance_vat">Selbstständig (mit USt)</option>
+              </select>
+              <button className="ghost" type="submit">Speichern</button>
+            </form>))}
           {!!invites?.length && <>
             <div className="sec-h"><h3>Offene Einladungen</h3><small>{invites.length}</small></div>
             {invites.map((i) => (

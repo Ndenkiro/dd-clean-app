@@ -37,7 +37,16 @@ export async function createInvoice(clientId: string, from: string, to: string) 
 export async function cancelInvoice(docId: string) {
   const s = await requireSession(["owner"]);
   const sb = await supabaseServer();
-  const { data } = await sb.rpc("cancel_client_invoice", { c: s.companyId, p_doc: docId });
+  const { data } = await sb.rpc("cancel_document", { c: s.companyId, p_doc: docId });
   revalidatePath("/firma/rechnungen");
   redirect(`/firma/rechnungen/${data ?? docId}`);
+}
+
+export async function createStaffStatement(userId: string, from: string, to: string) {
+  const s = await requireSession(["owner"]);
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("create_staff_statement", { c: s.companyId, p_user: userId, p_from: from, p_to: to });
+  if (error) { console.log("[createStaffStatement]", error.message); redirect(`/firma/rechnungen?from=${from}&to=${to}&err=1`); }
+  revalidatePath("/firma/rechnungen");
+  redirect(`/firma/rechnungen/${data}`);
 }
