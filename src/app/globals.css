@@ -489,3 +489,12 @@ a.ghost{color:var(--brand);font-weight:600;text-decoration:none;font-size:14px}
 .maprow2{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
 .maprow2 select,.maprow2 input{padding:9px 10px;font-size:14px}
 @media (min-width:700px){.maprow2{grid-template-columns:1.2fr 1.3fr 100px 1.3fr auto;align-items:center}}
+.mail .mhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.mail .mhead small{color:var(--muted);font-size:13px;flex:none}
+.mail .msubj{font-size:15px;margin:2px 0 6px}
+.mail.done{opacity:.75;padding:12px 16px}
+.mail details{margin:0 0 10px}.mail summary{color:var(--brand);font-weight:600;font-size:14px;cursor:pointer}
+.mail pre{white-space:pre-wrap;font:inherit;font-size:13px;background:var(--bg);border-radius:10px;padding:12px;margin:8px 0 0;max-height:300px;overflow:auto}
+.ai{background:var(--brand-soft);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.aihead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.conf{flex:1;max-width:90px;height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin-left:auto}.conf i{display:block;height:100%;background:var(--ok)}

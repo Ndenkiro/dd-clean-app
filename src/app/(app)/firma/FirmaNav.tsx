@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export default function FirmaNav({ active, owner }: { active: "home" | "team" | "rechnungen" | "profil" | "integrationen"; owner?: boolean }) {
+export default function FirmaNav({ active, owner }: { active: "home" | "team" | "rechnungen" | "profil" | "integrationen" | "eingang"; owner?: boolean }) {
   const tab = (href: string, key: string, label: string) =>
     <Link href={href} aria-current={active === key ? "page" : undefined} className={active === key ? "on" : ""}>{label}</Link>;
   return (
@@ -8,6 +8,7 @@ export default function FirmaNav({ active, owner }: { active: "home" | "team" | 
       {tab("/firma", "home", "📋 Planung")}
       <Link href="/team">🧹 Meine Einsätze</Link>
       {tab("/firma/team", "team", "👥 Team")}
+      {tab("/firma/eingang", "eingang", "📥 Eingang")}
       {owner && tab("/firma/rechnungen", "rechnungen", "💶 Rechnungen")}
       {owner && tab("/firma/integrationen", "integrationen", "🔗 Buchungen")}
       {owner && tab("/firma/profil", "profil", "🏢 Profil")}

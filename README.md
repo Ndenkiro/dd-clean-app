@@ -43,6 +43,11 @@ Danach unter `/admin`: alle Firmen, Tarif, Sperren/Entsperren, Löschen (mit Nam
 3. `docker compose up -d --build` – der Dienst `cron` gleicht alle 30 Min. ab.
 4. In der App: Buchungen → Konto verbinden → Inserate den Objekten zuordnen → Webhook-URL beim Vermieter eintragen.
 
+## E-Mail-Eingang
+1. Migration `0012_mail_inbox.sql` ausführen.
+2. `.env`: `ANTHROPIC_API_KEY` (KI-Auswertung), dazu `INTEGRATION_KEY` und `SUPABASE_SERVICE_ROLE_KEY` wie oben.
+3. App → Eingang → Postfach verbinden (IMAP). Abruf alle 10 Min. über den `cron`-Dienst.
+
 ## Rollen & Rechte (RLS)
 | Rolle | Darf |
 |---|---|
