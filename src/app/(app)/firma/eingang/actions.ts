@@ -37,11 +37,13 @@ export async function connectMailbox(_: EState, fd: FormData): Promise<EState> {
   }
   const folder = d.folder || "INBOX";
   if (!folders.includes(folder)) return { error: `Ordner „${folder}“ nicht gefunden. Vorhanden: ${folders.slice(0, 8).join(", ")}` };
-  let admin;
-  try { admin = supabaseAdmin(); } catch (e) { return { error: e instanceof Error ? e.message : "Serverkonfiguration fehlt." }; }
+  let admin, password_enc: string;
+  try { admin = supabaseAdmin(); password_enc = encrypt(d.password); }
+  catch (e) { console.log("[connectMailbox]", e); return { error: `Server nicht fertig eingerichtet: ${e instanceof Error ? e.message : "Konfiguration fehlt"}` }; }
   const { error } = await admin.from("mail_accounts").insert({
-    company_id: s.companyId, label: d.label, host: d.host, port: d.port, username: d.username, password_enc: encrypt(d.password), folder,
+    company_id: s.companyId, label: d.label, host: d.host, port: d.port, username: d.username, password_enc, folder,
   });
+  if (error) console.log("[connectMailbox]", error.message);
   if (error) return { error: "Speichern fehlgeschlagen." };
   revalidatePath("/firma/eingang");
   return { ok: "Postfach verbunden. Klicke auf „Jetzt abrufen“ – danach automatisch alle 10 Minuten." };
