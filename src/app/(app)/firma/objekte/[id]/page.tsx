@@ -42,7 +42,8 @@ export default async function PropertyPage({ params, searchParams }: { params: P
         <div className="rsec"><ul className="rlist">{list.map((r) => <li key={r.key}><span>{r.icon} {r.name}</span><span>{r.items.length} Aufgaben</span></li>)}</ul></div>
         <div className="rsec"><h4><span>Kunde</span></h4><p style={{ margin: 0 }}>{client?.name ?? "–"}{client?.email ? ` · ${client.email}` : ""}</p>
           {p.access_notes && <p className="hint" style={{ marginTop: 6 }}>🔑 {p.access_notes}</p>}
-          {client?.id && <InviteClient clientId={client.id} hasAccess={!!(await sb.from("members").select("user_id").eq("company_id", s.companyId).eq("client_id", client.id).limit(1)).data?.length} />}</div>
+          {client?.id && <InviteClient clientId={client.id} hasAccess={!!(await sb.from("members").select("user_id").eq("company_id", s.companyId).eq("client_id", client.id).limit(1)).data?.length} />}
+          {!client?.id && <p className="hint" style={{ marginTop: 6 }}>👤 Kundenportal: zuerst über „Bearbeiten“ einen Kunden (Name + E-Mail) eintragen – dann erscheint hier der Einladungs-Button.</p>}</div>
       </div>
       <div className="grid2" style={{ marginTop: 16 }}>
         <Link className="btn2" style={{ textAlign: "center", textDecoration: "none", marginTop: 0 }} href={`/firma/objekte/${p.id}?edit=1`}>✏️ Bearbeiten</Link>
