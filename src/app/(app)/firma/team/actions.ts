@@ -61,3 +61,21 @@ export async function setRate(userId: string, fd: FormData) {
   await sb.from("members").update({ hourly_rate: rate, staff_status: status }).eq("company_id", s.companyId).eq("user_id", userId);
   revalidatePath("/firma/team");
 }
+
+/** Kunden ins Kundenportal einladen (über die Kunden-E-Mail aus dem Objekt). */
+export async function inviteClient(clientId: string): Promise<TState> {
+  const s = await requireSession(["owner", "admin"]);
+  const sb = await supabaseServer();
+  const { data: cl } = await sb.from("clients").select("id,name,email").eq("id", clientId).eq("company_id", s.companyId).maybeSingle();
+  if (!cl) return { error: "Kunde nicht gefunden." };
+  if (!cl.email) return { error: "Beim Kunden ist keine E-Mail hinterlegt (Objekt bearbeiten → E-Mail für Berichte)." };
+  const email = String(cl.email).toLowerCase();
+  const { data: open } = await sb.from("invites").select("token").eq("company_id", s.companyId).ilike("email", email).is("accepted_at", null).maybeSingle();
+  let token = open?.token as string | undefined;
+  if (!token) {
+    const { data, error } = await sb.from("invites").insert({ company_id: s.companyId, email, display_name: cl.name, role: "client", client_id: cl.id }).select("token").single();
+    if (error) return { error: "Einladung konnte nicht erstellt werden." };
+    token = data.token;
+  }
+  return { link: `${process.env.NEXT_PUBLIC_APP_URL}/register?invite=${token}`, name: cl.name };
+}

@@ -5,6 +5,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { PROPERTY_TYPES, SERVICES, buildChecklist, taskCount, eur, type RoomCounts, type Service, type PropertyType } from "@/lib/catalog";
 import PropertyForm from "../PropertyForm";
 import DeleteProperty from "./DeleteProperty";
+import InviteClient from "./InviteClient";
 import PlanForm from "../../einsaetze/PlanForm";
 import { StatusPill, dayLabel, hm, staleCutoff, type MissionRow } from "@/lib/missions";
 
@@ -12,9 +13,9 @@ export default async function PropertyPage({ params, searchParams }: { params: P
   const s = await requireSession(["owner", "admin"]);
   const { id } = await params; const { edit } = await searchParams;
   const sb = await supabaseServer();
-  const { data: p } = await sb.from("properties").select("*, clients(name,email)").eq("id", id).eq("company_id", s.companyId).is("archived_at", null).maybeSingle();
+  const { data: p } = await sb.from("properties").select("*, clients(id,name,email)").eq("id", id).eq("company_id", s.companyId).is("archived_at", null).maybeSingle();
   if (!p) notFound();
-  const client = p.clients as unknown as { name?: string; email?: string } | null;
+  const client = p.clients as unknown as { id?: string; name?: string; email?: string } | null;
   if (edit) return <PropertyForm init={{ id: p.id, name: p.name, address: p.address ?? "", clientName: client?.name ?? "", clientEmail: client?.email ?? "",
     type: p.type as PropertyType, service: p.service as Service, rooms: p.rooms as RoomCounts, priceMode: p.price_mode, price: Number(p.price), access: p.access_notes ?? "" }} />;
 
@@ -40,7 +41,8 @@ export default async function PropertyPage({ params, searchParams }: { params: P
         </div>
         <div className="rsec"><ul className="rlist">{list.map((r) => <li key={r.key}><span>{r.icon} {r.name}</span><span>{r.items.length} Aufgaben</span></li>)}</ul></div>
         <div className="rsec"><h4><span>Kunde</span></h4><p style={{ margin: 0 }}>{client?.name ?? "–"}{client?.email ? ` · ${client.email}` : ""}</p>
-          {p.access_notes && <p className="hint" style={{ marginTop: 6 }}>🔑 {p.access_notes}</p>}</div>
+          {p.access_notes && <p className="hint" style={{ marginTop: 6 }}>🔑 {p.access_notes}</p>}
+          {client?.id && <InviteClient clientId={client.id} hasAccess={!!(await sb.from("members").select("user_id").eq("company_id", s.companyId).eq("client_id", client.id).limit(1)).data?.length} />}</div>
       </div>
       <div className="grid2" style={{ marginTop: 16 }}>
         <Link className="btn2" style={{ textAlign: "center", textDecoration: "none", marginTop: 0 }} href={`/firma/objekte/${p.id}?edit=1`}>✏️ Bearbeiten</Link>
