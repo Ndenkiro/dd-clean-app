@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { randomUUID } from "crypto";
 import { supabaseServer } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { sendReport } from "@/lib/mail/send";
 
 async function ctx() {
   const s = await requireSession(["staff", "admin", "owner"]);
@@ -51,6 +53,9 @@ export async function finishMission(id: string, sigDataUrl: string, refill: stri
     const miss = /incomplete: (.+)/.exec(error.message)?.[1];
     return { error: miss ? `Noch offen: ${miss}` : "Abschluss nicht möglich." };
   }
+  // Bericht automatisch an den Kunden senden (Fehler blockieren den Abschluss nicht)
+  sendReport(supabaseAdmin(), id).then((r) => { if ("error" in r && r.error) console.log("[sendReport]", r.error); })
+    .catch((e) => console.log("[sendReport]", e instanceof Error ? e.message : e));
   revalidatePath("/team");
   return { ok: true };
 }
