@@ -498,3 +498,4 @@ a.ghost{color:var(--brand);font-weight:600;text-decoration:none;font-size:14px}
 .ai{background:var(--brand-soft);border-radius:12px;padding:12px 14px;margin-bottom:8px}
 .aihead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .conf{flex:1;max-width:90px;height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin-left:auto}.conf i{display:block;height:100%;background:var(--ok)}
+input[type=number]{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}

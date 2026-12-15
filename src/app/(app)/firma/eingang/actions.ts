@@ -25,7 +25,16 @@ export async function connectMailbox(_: EState, fd: FormData): Promise<EState> {
   const d = p.data;
   let folders: string[];
   try { folders = await testLogin(d.host, d.port, d.username, d.password); }
-  catch (e) { return { error: `Anmeldung am Postfach fehlgeschlagen: ${e instanceof Error ? e.message : "unbekannt"}` }; }
+  catch (e) {
+    const m = e instanceof Error ? e.message : "unbekannt";
+    const gmail = /gmail|googlemail/i.test(d.host);
+    if (/command failed|auth|login|credentials/i.test(m)) return { error: gmail
+      ? "Anmeldung abgelehnt. Gmail akzeptiert nur ein App-Passwort (16 Zeichen) – nicht das normale Google-Passwort."
+      : "Anmeldung abgelehnt: E-Mail-Adresse oder Passwort falsch." };
+    if (/ENOTFOUND|EAI_AGAIN/i.test(m)) return { error: "IMAP-Server nicht gefunden – Servername prüfen." };
+    if (/timeout|ECONNREFUSED|ETIMEDOUT/i.test(m)) return { error: "Server nicht erreichbar – Port prüfen (meist 993)." };
+    return { error: `Anmeldung am Postfach fehlgeschlagen: ${m}` };
+  }
   const folder = d.folder || "INBOX";
   if (!folders.includes(folder)) return { error: `Ordner „${folder}“ nicht gefunden. Vorhanden: ${folders.slice(0, 8).join(", ")}` };
   let admin;
