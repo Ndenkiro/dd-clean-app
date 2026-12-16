@@ -1,10 +1,11 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
 import Link from "next/link";
-import { setBlocked, setPlan, deleteCompany, type AState } from "./actions";
+import { setBlocked, setPlan, setExempt, deleteCompany, type AState } from "./actions";
 
 export type Co = { id: string; name: string; created_at: string; blocked_at: string | null; plan: string;
-  owner_name: string | null; owner_email: string | null; members: number; properties: number; missions: number; invoiced: number };
+  owner_name: string | null; owner_email: string | null; members: number; properties: number; missions: number; invoiced: number;
+  billing_exempt?: boolean; trial_ends_at?: string | null; sub_status?: string | null };
 
 const eur = (n: number) => new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" }).format(n || 0);
 
@@ -20,6 +21,7 @@ export default function CompanyRow({ c }: { c: Co }) {
           <b style={{ fontSize: 17 }}>{c.name}</b>{" "}
           {c.blocked_at ? <span className="pill warn">Gesperrt</span> : <span className="pill ok">Aktiv</span>}
           <p className="hint" style={{ margin: "4px 0 0" }}>Inhaber: {c.owner_name ?? "–"} · {c.owner_email ?? "–"} · seit {new Date(c.created_at).toLocaleDateString("de-DE")}</p>
+          <p className="hint" style={{ margin: 0 }}>Abo: {c.billing_exempt ? "befreit" : c.sub_status ? `Stripe ${c.sub_status}` : c.trial_ends_at ? `Test bis ${new Date(c.trial_ends_at).toLocaleDateString("de-DE")}` : "–"}</p>
           <p className="hint" style={{ margin: 0 }}>{c.members} Mitglieder · {c.properties} Objekte · {c.missions} Einsätze · berechnet {eur(Number(c.invoiced))}</p>
         </div>
         <label className="hint" style={{ display: "flex", alignItems: "center", gap: 8 }}>Tarif
@@ -32,6 +34,8 @@ export default function CompanyRow({ c }: { c: Co }) {
         <Link className="btn2" style={{ marginTop: 0, flex: "0 1 auto", textDecoration: "none", padding: "10px 14px" }} href={`/admin/rechnungen/neu?company=${c.id}`}>🧾 Rechnung</Link>
         <button className="btn2" style={{ marginTop: 0, flex: "0 1 auto", padding: "10px 14px" }} disabled={pending} onClick={() => start(() => setBlocked(c.id, !c.blocked_at))}>
           {c.blocked_at ? "✓ Entsperren" : "⛔ Sperren"}</button>
+        <button className="btn2" style={{ marginTop: 0, flex: "0 1 auto", padding: "10px 14px" }} disabled={pending} onClick={() => start(() => setExempt(c.id, !c.billing_exempt))}>
+          {c.billing_exempt ? "💳 Abo-Pflicht" : "🎁 Vom Abo befreien"}</button>
         <button className="btn2 danger" style={{ marginTop: 0, flex: "0 1 auto", padding: "10px 14px" }} onClick={() => setAsk(!ask)}>🗑 Löschen</button>
       </div>
       {ask && (

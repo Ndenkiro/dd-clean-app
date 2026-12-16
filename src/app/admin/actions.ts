@@ -62,3 +62,9 @@ export async function saveSettings(_: AState, fd: FormData): Promise<AState> {
   revalidatePath("/admin");
   return { ok: "Gespeichert." };
 }
+
+export async function setExempt(companyId: string, v: boolean) {
+  const { sb } = await requirePlatformAdmin();
+  await sb.rpc("admin_set_exempt", { c: companyId, v });
+  revalidatePath("/admin");
+}
