@@ -119,7 +119,8 @@ export async function reanalyzeMail(mailId: string) {
   const { supabaseAdmin } = await import("@/lib/supabase/admin");
   const { reanalyzeFailed } = await import("@/lib/mail/poll");
   console.log("[reanalyze] manuell", mailId, "key:", (process.env.ANTHROPIC_API_KEY ?? "").slice(0, 10) || "FEHLT");
-  const r = await reanalyzeFailed(supabaseAdmin(), s.companyId, mailId);
+  // alle offenen Fehlschläge auf einmal neu auswerten (der geklickte ist dabei)
+  const r = await reanalyzeFailed(supabaseAdmin(), s.companyId, undefined, 60);
   console.log("[reanalyze] Ergebnis", JSON.stringify(r));
   revalidatePath("/firma/eingang");
 }

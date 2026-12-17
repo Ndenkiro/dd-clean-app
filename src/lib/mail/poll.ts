@@ -92,6 +92,7 @@ export async function pollAccount(admin: SupabaseClient, acc: MailAccount) {
         }).select("id").single();
         if (!row) continue;
         stored++;
+        if (await closeIfNothingToCancel(admin, row.id, analysis)) continue;
         if (await maybeAutoPlan(admin, acc, row.id, analysis)) planned++;
       }
       await admin.from("mail_accounts").update({ last_uid: maxUid || null, uid_validity: validity || null,
@@ -109,9 +110,9 @@ export async function pollAccount(admin: SupabaseClient, acc: MailAccount) {
 }
 
 /** Mails, deren KI-Auswertung fehlgeschlagen ist (z. B. ungültiger API-Key), erneut auswerten. */
-export async function reanalyzeFailed(admin: SupabaseClient, companyId: string, onlyId?: string) {
+export async function reanalyzeFailed(admin: SupabaseClient, companyId: string, onlyId?: string, max = 15) {
   let q = admin.from("inbound_mails").select("id,from_address,subject,body").eq("company_id", companyId).eq("status", "new")
-    .is("analysis", null).like("outcome", "KI-Auswertung fehlgeschlagen%").order("received_at", { ascending: false }).limit(15);
+    .is("analysis", null).like("outcome", "KI-Auswertung fehlgeschlagen%").order("received_at", { ascending: false }).limit(max);
   if (onlyId) q = q.eq("id", onlyId);
   const { data } = await q;
   if (!data?.length) return { done: 0 };
@@ -127,7 +128,19 @@ export async function reanalyzeFailed(admin: SupabaseClient, companyId: string, 
     if (!analysis) { await admin.from("inbound_mails").update({ outcome: "KI hat keine Auswertung geliefert – bitte manuell zuordnen." }).eq("id", m.id); continue; }
     await admin.from("inbound_mails").update({ analysis, property_id: analysis.property_id ?? null, outcome: null,
       status: analysis.kind === "ignore" ? "ignored" : "new" }).eq("id", m.id);
+    await closeIfNothingToCancel(admin, m.id, analysis);
     done++;
   }
   return { done };
+}
+
+/** Absage ohne passenden geplanten Einsatz → nichts zu tun, Mail automatisch erledigen. */
+export async function closeIfNothingToCancel(admin: SupabaseClient, mailId: string, a: MailAnalysis | null) {
+  if (a?.kind !== "cancel" || !a.property_id) return false;
+  const dates = [a.old_date, a.date].filter(Boolean) as string[];
+  if (!dates.length) return false;
+  const { data } = await admin.from("missions").select("id").eq("property_id", a.property_id).eq("status", "planned").in("scheduled_date", dates).limit(1);
+  if (data?.length) return false;
+  await admin.from("inbound_mails").update({ status: "done", outcome: "Absage – kein geplanter Einsatz betroffen, nichts zu tun." }).eq("id", mailId);
+  return true;
 }
