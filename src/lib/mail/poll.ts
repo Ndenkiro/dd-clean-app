@@ -78,7 +78,7 @@ export async function pollAccount(admin: SupabaseClient, acc: MailAccount) {
         const filterEnv = (acc.sender_filter ?? []).map((x) => x.toLowerCase()).filter(Boolean);
         if (filterEnv.length) {
           const env = await c.fetchOne(String(uid), { envelope: true }, { uid: true });
-          const f0 = env && env.envelope?.from?.[0];
+          const f0 = env ? env.envelope?.from?.[0] : undefined;
           const who = `${f0?.address ?? ""} ${f0?.name ?? ""}`.toLowerCase();
           if (!filterEnv.some((x) => who.includes(x))) continue;
         }
