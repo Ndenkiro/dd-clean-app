@@ -98,11 +98,33 @@ export async function pollAccount(admin: SupabaseClient, acc: MailAccount) {
         last_poll_at: new Date().toISOString(), last_error: null }).eq("id", acc.id);
     } finally { lock.release(); }
     await c.logout();
-    return { ok: true, stored, planned };
+    const re = await reanalyzeFailed(admin, acc.company_id);
+    return { ok: true, stored, planned, reanalyzed: re.done };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     await admin.from("mail_accounts").update({ last_error: msg.slice(0, 300), last_poll_at: new Date().toISOString() }).eq("id", acc.id);
     try { await c.logout(); } catch { /* */ }
     return { ok: false, error: msg };
   }
+}
+
+/** Mails, deren KI-Auswertung fehlgeschlagen ist (z. B. ungültiger API-Key), erneut auswerten. */
+export async function reanalyzeFailed(admin: SupabaseClient, companyId: string, onlyId?: string) {
+  let q = admin.from("inbound_mails").select("id,from_address,subject,body").eq("company_id", companyId).eq("status", "new")
+    .is("analysis", null).like("outcome", "KI-Auswertung fehlgeschlagen%").order("received_at", { ascending: false }).limit(15);
+  if (onlyId) q = q.eq("id", onlyId);
+  const { data } = await q;
+  if (!data?.length) return { done: 0 };
+  const props = await propsOf(admin, companyId);
+  let done = 0;
+  for (const m of data) {
+    let analysis: MailAnalysis | null;
+    try { analysis = await analyzeMail({ from: m.from_address ?? "", subject: m.subject ?? "", body: m.body ?? "" }, props, today()); }
+    catch (e) { return { done, error: e instanceof Error ? e.message : String(e) }; } // Key immer noch falsch → abbrechen
+    if (!analysis) continue;
+    await admin.from("inbound_mails").update({ analysis, property_id: analysis.property_id ?? null, outcome: null,
+      status: analysis.kind === "ignore" ? "ignored" : "new" }).eq("id", m.id);
+    done++;
+  }
+  return { done };
 }

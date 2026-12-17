@@ -113,3 +113,12 @@ export async function dismissMail(mailId: string) {
   await sb.from("inbound_mails").update({ status: "ignored", outcome: "Verworfen" }).eq("id", mailId).eq("company_id", s.companyId);
   revalidatePath("/firma/eingang");
 }
+
+export async function reanalyzeMail(mailId: string) {
+  const s = await requireSession(["owner", "admin"]);
+  const { supabaseAdmin } = await import("@/lib/supabase/admin");
+  const { reanalyzeFailed } = await import("@/lib/mail/poll");
+  const r = await reanalyzeFailed(supabaseAdmin(), s.companyId, mailId);
+  if (r.error) await (await supabaseServer()).from("inbound_mails").update({ outcome: `KI-Auswertung fehlgeschlagen: ${r.error.slice(0, 120)}` }).eq("id", mailId).eq("company_id", s.companyId);
+  revalidatePath("/firma/eingang");
+}

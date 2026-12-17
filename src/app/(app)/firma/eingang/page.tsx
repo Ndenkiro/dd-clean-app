@@ -3,7 +3,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import type { MailAnalysis } from "@/lib/mail/ai";
 import FirmaNav from "../FirmaNav";
 import { MailboxForm, PollButton, PlanForm, MoveForm } from "./Forms";
-import { setAuto, removeMailbox, cancelFromMail, dismissMail } from "./actions";
+import { setAuto, removeMailbox, cancelFromMail, dismissMail, reanalyzeMail } from "./actions";
 
 const when = (t: string | null) => t ? new Date(t).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Berlin" }) : "noch nie";
 const KIND: Record<string, [string, string]> = { new: ["Neuer Auftrag", ""], change: ["Terminänderung", "warn"], cancel: ["Absage", "warn"], ignore: ["Kein Auftrag", "grey"] };
@@ -47,7 +47,8 @@ export default async function Eingang() {
                 <div className="ai">
                   <div className="aihead">🤖 <span className={`pill ${kc}`}>{kl}</span>
                     {a && <><span className="conf"><i style={{ width: `${Math.round(a.confidence * 100)}%` }} /></span><small>{Math.round(a.confidence * 100)} %</small></>}</div>
-                  {a ? <p className="hint" style={{ margin: "0 0 6px" }}>{a.summary}</p> : <p className="hint warn" style={{ margin: "0 0 6px" }}>{m.outcome ?? "Keine KI-Auswertung (ANTHROPIC_API_KEY fehlt?) – bitte manuell zuordnen."}</p>}
+                  {a ? <p className="hint" style={{ margin: "0 0 6px" }}>{a.summary}</p> : <p className="hint warn" style={{ margin: "0 0 6px" }}>{m.outcome?.includes("401") || m.outcome?.includes("api-key") ? "KI nicht verfügbar: der ANTHROPIC_API_KEY im .env des Servers ist ungültig. Bitte neuen Key eintragen – danach werden diese Mails automatisch erneut ausgewertet." : m.outcome ?? "Keine KI-Auswertung (ANTHROPIC_API_KEY fehlt?) – bitte manuell zuordnen."}</p>}
+                  {!a && m.outcome?.startsWith("KI-Auswertung fehlgeschlagen") && <form action={reanalyzeMail.bind(null, m.id)} style={{ margin: "0 0 8px" }}><button className="ghost" type="submit">🔄 Erneut auswerten</button></form>}
                   {(!a || a.kind === "new") && <PlanForm mailId={m.id} props={propOpts} staff={staffOpts}
                     init={{ property: a?.property_id ?? "", date: a?.date ?? "", time: a?.time ?? "10:00", checkin: a?.guest_checkin ?? "", note: [a?.guests ? `${a.guests} Gäste` : "", a?.notes ?? ""].filter(Boolean).join(" · ") }} />}
                   {a?.kind === "change" && (target ? <><p className="hint">Bisher: {target.scheduled_date} {String(target.scheduled_time).slice(0, 5)}</p>
