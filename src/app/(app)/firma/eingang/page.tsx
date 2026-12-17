@@ -29,6 +29,9 @@ export default async function Eingang() {
     return data;
   };
   const rows = await Promise.all((open ?? []).map(async (m) => ({ m, a: m.analysis as MailAnalysis | null, target: await missionFor(m.analysis as MailAnalysis | null) })));
+  // Nach Abreise-/Reinigungsdatum sortieren (nächstes zuerst), Mails ohne Datum ans Ende
+  const keyOf = (a: MailAnalysis | null) => a?.date ?? a?.old_date ?? "9999-12-31";
+  rows.sort((x, y) => keyOf(x.a).localeCompare(keyOf(y.a)));
   return (
     <main className="enter">
       <FirmaNav active="eingang" owner={s.role === "owner"} />
