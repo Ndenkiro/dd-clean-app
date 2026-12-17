@@ -56,7 +56,8 @@ async function maybeAutoPlan(admin: SupabaseClient, acc: MailAccount, mailId: st
 }
 
 /** Neue E-Mails eines Postfachs abrufen (beim ersten Mal: letzte 7 Tage). */
-export async function pollAccount(admin: SupabaseClient, acc: MailAccount) {
+export async function pollAccount(admin: SupabaseClient, acc: MailAccount, opts?: { sinceDays?: number }) {
+  const backfill = !!opts?.sinceDays;
   const c = new ImapFlow({ host: acc.host, port: acc.port, secure: acc.port === 993, auth: { user: acc.username, pass: decrypt(acc.password_enc) },
     logger: false, socketTimeout: 30000 });
   let stored = 0, planned = 0, maxUid = acc.last_uid ?? 0;
@@ -66,12 +67,12 @@ export async function pollAccount(admin: SupabaseClient, acc: MailAccount) {
     try {
       const box = c.mailbox as { uidValidity?: bigint | number } | false;
       const validity = box ? Number(box.uidValidity ?? 0) : 0;
-      const fresh = !acc.last_uid || (acc.uid_validity && validity && acc.uid_validity !== validity);
+      const fresh = backfill || !acc.last_uid || (acc.uid_validity && validity && acc.uid_validity !== validity);
       const uids = (fresh
-        ? await c.search({ since: new Date(Date.now() - 7 * 864e5) }, { uid: true })
+        ? await c.search({ since: new Date(Date.now() - (opts?.sinceDays ?? 7) * 864e5) }, { uid: true })
         : await c.search({ uid: `${(acc.last_uid ?? 0) + 1}:*` }, { uid: true })) || [];
       const props = await propsOf(admin, acc.company_id);
-      for (const uid of uids.slice(-50)) {
+      for (const uid of uids.slice(backfill ? -400 : -50)) {
         if (!fresh && uid <= (acc.last_uid ?? 0)) continue;
         maxUid = Math.max(maxUid, uid);
         // Zuerst nur den Absender (Umschlag) lesen – fremde Mails werden gar nicht erst geöffnet
@@ -95,18 +96,20 @@ export async function pollAccount(admin: SupabaseClient, acc: MailAccount) {
         if (ex) continue;
         let analysis: MailAnalysis | null = null, aiErr: string | null = null;
         try { analysis = await analyzeMail({ from, subject, body }, props, today()); } catch (e) { aiErr = e instanceof Error ? e.message : String(e); }
+        const past = !!analysis && (analysis.date ?? analysis.old_date ?? "9999") < today(); // Abreise schon vorbei
         const { data: row } = await admin.from("inbound_mails").insert({
           company_id: acc.company_id, account_id: acc.id, message_id: messageId, from_address: p.from?.value?.[0]?.address ?? from,
           from_name: p.from?.value?.[0]?.name ?? null, subject, body: body.slice(0, 8000), received_at: (p.date ?? new Date()).toISOString(),
           analysis, property_id: analysis?.property_id ?? null,
-          status: analysis?.kind === "ignore" ? "ignored" : "new", outcome: aiErr ? `KI-Auswertung fehlgeschlagen: ${aiErr.slice(0, 120)}` : null,
+          status: analysis?.kind === "ignore" || past ? "ignored" : "new",
+          outcome: aiErr ? `KI-Auswertung fehlgeschlagen: ${aiErr.slice(0, 120)}` : past ? "Datum vorbei" : null,
         }).select("id").single();
-        if (!row) continue;
+        if (!row || past) continue;
         stored++;
         if (await closeIfNothingToCancel(admin, row.id, analysis)) continue;
         if (await maybeAutoPlan(admin, acc, row.id, analysis)) planned++;
       }
-      await admin.from("mail_accounts").update({ last_uid: maxUid || null, uid_validity: validity || null,
+      if (!backfill || !acc.last_uid) await admin.from("mail_accounts").update({ last_uid: Math.max(maxUid, acc.last_uid ?? 0) || null, uid_validity: validity || null,
         last_poll_at: new Date().toISOString(), last_error: null }).eq("id", acc.id);
     } finally { lock.release(); }
     await c.logout();

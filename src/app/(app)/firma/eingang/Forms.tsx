@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
-import { connectMailbox, pollNow, planFromMail, moveFromMail, type EState } from "./actions";
+import { connectMailbox, pollNow, importOlder, planFromMail, moveFromMail, type EState } from "./actions";
 
 const PRESETS = [
   { name: "Hetzner (konsoleH)", host: "mail.your-server.de", port: 993 },
@@ -31,6 +31,14 @@ export function MailboxForm() {
       <button className="cta" disabled={pending}>{pending ? "Prüfe Anmeldung …" : "Verbinden"}</button>
     </form>
   );
+}
+
+export function ImportOlder({ id }: { id: string }) {
+  const [pending, start] = useTransition(); const [m, setM] = useState<EState>({});
+  return (<div style={{ width: "100%", marginTop: 8 }}>
+    <button type="button" className="ghost" disabled={pending || !!m.ok} onClick={() => start(async () => setM(await importOlder(id, 90)))}>{pending ? "Starte …" : "📥 Ältere Mails importieren (90 Tage)"}</button>
+    {m.ok && <p className="hint">✓ {m.ok}</p>}{m.error && <p className="lerr">{m.error}</p>}
+  </div>);
 }
 
 export function PollButton({ id }: { id: string }) {

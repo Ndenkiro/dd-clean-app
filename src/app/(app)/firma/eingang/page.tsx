@@ -2,7 +2,7 @@ import { requireSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import type { MailAnalysis } from "@/lib/mail/ai";
 import FirmaNav from "../FirmaNav";
-import { MailboxForm, PollButton, PlanForm, MoveForm } from "./Forms";
+import { MailboxForm, PollButton, ImportOlder, PlanForm, MoveForm } from "./Forms";
 import { saveSenderFilter, setAuto, removeMailbox, cancelFromMail, dismissMail, reanalyzeMail } from "./actions";
 
 const when = (t: string | null) => t ? new Date(t).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Berlin" }) : "noch nie";
@@ -87,7 +87,7 @@ export default async function Eingang() {
                   <div className="pw"><input type="text" name="filter" defaultValue={((a.sender_filter as string[] | null) ?? []).join(", ")} placeholder="smoobu, hostaway" />
                     <button className="ghost" type="submit">Speichern</button></div>
                 </form>
-                <div className="mact" style={{ flexWrap: "wrap" }}><PollButton id={a.id} />
+                <div className="mact" style={{ flexWrap: "wrap" }}><PollButton id={a.id} /><ImportOlder id={a.id} />
                   <form action={removeMailbox.bind(null, a.id)}><button className="ghost" style={{ color: "#c0392b" }}>Trennen</button></form></div>
               </div>))}
             <MailboxForm />

@@ -132,3 +132,15 @@ export async function saveSenderFilter(id: string, fd: FormData) {
   await sb.from("mail_accounts").update({ sender_filter: list }).eq("id", id).eq("company_id", s.companyId);
   revalidatePath("/firma/eingang");
 }
+
+/** Ältere Smoobu/Hostaway-Mails nachladen (läuft im Hintergrund, Duplikate werden übersprungen). */
+export async function importOlder(id: string, days: number): Promise<EState> {
+  const s = await requireSession(["owner"]);
+  const admin = supabaseAdmin();
+  const { data } = await admin.from("mail_accounts").select(MAIL_COLS).eq("id", id).eq("company_id", s.companyId).maybeSingle();
+  if (!data) return { error: "Postfach nicht gefunden." };
+  const d = Math.min(Math.max(Math.round(days), 7), 180);
+  pollAccount(admin, data as MailAccount, { sinceDays: d })
+    .then((r) => console.log("[import]", d, "Tage", JSON.stringify(r))).catch((e) => console.log("[import] Fehler", e));
+  return { ok: `Import der letzten ${d} Tage läuft im Hintergrund (je nach Menge einige Minuten). Seite danach neu laden.` };
+}
