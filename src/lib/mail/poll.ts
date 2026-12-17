@@ -120,8 +120,11 @@ export async function reanalyzeFailed(admin: SupabaseClient, companyId: string, 
   for (const m of data) {
     let analysis: MailAnalysis | null;
     try { analysis = await analyzeMail({ from: m.from_address ?? "", subject: m.subject ?? "", body: m.body ?? "" }, props, today()); }
-    catch (e) { return { done, error: e instanceof Error ? e.message : String(e) }; } // Key immer noch falsch → abbrechen
-    if (!analysis) continue;
+    catch (e) { const msg = e instanceof Error ? e.message : String(e); console.log("[reanalyze] Fehler", m.id, msg);
+      await admin.from("inbound_mails").update({ outcome: `KI-Auswertung fehlgeschlagen: ${msg.slice(0, 120)}` }).eq("id", m.id);
+      return { done, error: msg }; }
+    console.log("[reanalyze]", m.id, analysis ? `${analysis.kind} ${analysis.summary}` : "keine Antwort (Key fehlt?)");
+    if (!analysis) { await admin.from("inbound_mails").update({ outcome: "KI hat keine Auswertung geliefert – bitte manuell zuordnen." }).eq("id", m.id); continue; }
     await admin.from("inbound_mails").update({ analysis, property_id: analysis.property_id ?? null, outcome: null,
       status: analysis.kind === "ignore" ? "ignored" : "new" }).eq("id", m.id);
     done++;

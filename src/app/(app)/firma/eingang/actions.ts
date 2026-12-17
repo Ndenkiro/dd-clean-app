@@ -118,7 +118,8 @@ export async function reanalyzeMail(mailId: string) {
   const s = await requireSession(["owner", "admin"]);
   const { supabaseAdmin } = await import("@/lib/supabase/admin");
   const { reanalyzeFailed } = await import("@/lib/mail/poll");
+  console.log("[reanalyze] manuell", mailId, "key:", (process.env.ANTHROPIC_API_KEY ?? "").slice(0, 10) || "FEHLT");
   const r = await reanalyzeFailed(supabaseAdmin(), s.companyId, mailId);
-  if (r.error) await (await supabaseServer()).from("inbound_mails").update({ outcome: `KI-Auswertung fehlgeschlagen: ${r.error.slice(0, 120)}` }).eq("id", mailId).eq("company_id", s.companyId);
+  console.log("[reanalyze] Ergebnis", JSON.stringify(r));
   revalidatePath("/firma/eingang");
 }
