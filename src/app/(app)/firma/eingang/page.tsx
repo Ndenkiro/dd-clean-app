@@ -3,7 +3,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import type { MailAnalysis } from "@/lib/mail/ai";
 import FirmaNav from "../FirmaNav";
 import { MailboxForm, PollButton, PlanForm, MoveForm } from "./Forms";
-import { setAuto, removeMailbox, cancelFromMail, dismissMail, reanalyzeMail } from "./actions";
+import { saveSenderFilter, setAuto, removeMailbox, cancelFromMail, dismissMail, reanalyzeMail } from "./actions";
 
 const when = (t: string | null) => t ? new Date(t).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Berlin" }) : "noch nie";
 const KIND: Record<string, [string, string]> = { new: ["Neuer Auftrag", ""], change: ["Terminänderung", "warn"], cancel: ["Absage", "warn"], ignore: ["Kein Auftrag", "grey"] };
@@ -12,7 +12,7 @@ export default async function Eingang() {
   const s = await requireSession(["owner", "admin"]);
   const sb = await supabaseServer();
   const [{ data: accs }, { data: open }, { data: done }, { data: props }, { data: staff }] = await Promise.all([
-    s.role === "owner" ? sb.from("mail_accounts").select("id,label,host,username,folder,last_poll_at,last_error,auto_plan").eq("company_id", s.companyId).order("created_at") : Promise.resolve({ data: [] }),
+    s.role === "owner" ? sb.from("mail_accounts").select("id,label,host,username,folder,last_poll_at,last_error,auto_plan,sender_filter").eq("company_id", s.companyId).order("created_at") : Promise.resolve({ data: [] }),
     sb.from("inbound_mails").select("id,from_name,from_address,subject,body,received_at,analysis,outcome").eq("company_id", s.companyId).eq("status", "new").order("received_at", { ascending: false }).limit(40),
     sb.from("inbound_mails").select("id,from_name,subject,received_at,outcome,status").eq("company_id", s.companyId).neq("status", "new").order("received_at", { ascending: false }).limit(15),
     sb.from("properties").select("id,name").eq("company_id", s.companyId).is("archived_at", null).order("name"),
@@ -74,6 +74,11 @@ export default async function Eingang() {
                 {a.last_error && <p className="lerr">{a.last_error}</p>}
                 <div className="step" style={{ border: 0, padding: "4px 0" }}><span className="nm"><b>Automatisch einplanen</b><small>Nur neue Aufträge mit sicherem Objekt + Datum (≥ 85 %). Änderungen und Absagen immer mit Bestätigung.</small></span>
                   <form action={setAuto.bind(null, a.id, !a.auto_plan)}><button className="sbtn tog" aria-pressed={a.auto_plan}>{a.auto_plan ? "An" : "Aus"}</button></form></div>
+                <form action={saveSenderFilter.bind(null, a.id)} style={{ margin: "6px 0 10px" }}>
+                  <label className="f">Nur diese Absender auswerten <span className="dim">(kommagetrennt, leer = alle)</span></label>
+                  <div className="pw"><input type="text" name="filter" defaultValue={((a.sender_filter as string[] | null) ?? []).join(", ")} placeholder="smoobu, hostaway" />
+                    <button className="ghost" type="submit">Speichern</button></div>
+                </form>
                 <div className="mact" style={{ flexWrap: "wrap" }}><PollButton id={a.id} />
                   <form action={removeMailbox.bind(null, a.id)}><button className="ghost" style={{ color: "#c0392b" }}>Trennen</button></form></div>
               </div>))}

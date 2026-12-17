@@ -5,9 +5,9 @@ import { decrypt } from "../crypto";
 import { buildChecklist, type RoomCounts, type Service } from "../catalog";
 import { analyzeMail, type MailAnalysis, type PropRef } from "./ai";
 
-export type MailAccount = { id: string; company_id: string; host: string; port: number; username: string; password_enc: string;
+export type MailAccount = { id: string; company_id: string; host: string; port: number; username: string; password_enc: string; sender_filter?: string[] | null;
   folder: string; last_uid: number | null; uid_validity: number | null; auto_plan: boolean };
-export const MAIL_COLS = "id,company_id,host,port,username,password_enc,folder,last_uid,uid_validity,auto_plan";
+export const MAIL_COLS = "id,company_id,host,port,username,password_enc,folder,last_uid,uid_validity,auto_plan,sender_filter";
 
 // Nur E-Mails, die nach Reinigung/Buchung aussehen, werden gespeichert und ausgewertet (Datensparsamkeit, KI-Kosten)
 const RELEVANT = /reinig|putz|clean|ménage|nettoyage|buchung|booking|reservier|réserv|reservation|check-?out|abreise|auszug|übergabe|termin|storn|cancel|annul|airbnb|smoobu|hostaway|ferienwohnung|gäste|guest|endreinigung|grundreinigung|wohnungsübergabe/i;
@@ -78,6 +78,9 @@ export async function pollAccount(admin: SupabaseClient, acc: MailAccount) {
         if (!msg || !msg.source) continue;
         const p = await simpleParser(msg.source);
         const from = p.from?.text ?? "", subject = p.subject ?? "", body = (p.text ?? "").trim();
+        const filter = (acc.sender_filter ?? []).map((x) => x.toLowerCase()).filter(Boolean);
+        const sender = `${p.from?.value?.[0]?.address ?? ""} ${p.from?.value?.[0]?.name ?? ""} ${from}`.toLowerCase();
+        if (filter.length && !filter.some((f) => sender.includes(f))) continue; // nur erlaubte Absender (Standard: Smoobu, Hostaway)
         if (!RELEVANT.test(`${subject}\n${body}`)) continue;
         const messageId = p.messageId ?? `uid-${acc.id}-${uid}`;
         const { data: ex } = await admin.from("inbound_mails").select("id").eq("company_id", acc.company_id).eq("message_id", messageId).maybeSingle();

@@ -124,3 +124,11 @@ export async function reanalyzeMail(mailId: string) {
   console.log("[reanalyze] Ergebnis", JSON.stringify(r));
   revalidatePath("/firma/eingang");
 }
+
+export async function saveSenderFilter(id: string, fd: FormData) {
+  const s = await requireSession(["owner"]);
+  const list = String(fd.get("filter") ?? "").split(/[,;\s]+/).map((x) => x.trim().toLowerCase()).filter((x) => x.length >= 3).slice(0, 20);
+  const sb = await supabaseServer();
+  await sb.from("mail_accounts").update({ sender_filter: list }).eq("id", id).eq("company_id", s.companyId);
+  revalidatePath("/firma/eingang");
+}
