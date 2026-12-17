@@ -6,6 +6,9 @@ import { PROPERTY_TYPES, SERVICES, buildChecklist, taskCount, eur, type RoomCoun
 import PropertyForm from "../PropertyForm";
 import DeleteProperty from "./DeleteProperty";
 import InviteClient from "./InviteClient";
+import SeriesForm from "../../einsaetze/SeriesForm";
+import { stopSeries } from "../../einsaetze/actions";
+import { WEEKDAYS } from "@/lib/series";
 import PlanForm from "../../einsaetze/PlanForm";
 import { StatusPill, dayLabel, hm, staleCutoff, type MissionRow } from "@/lib/missions";
 
@@ -50,6 +53,13 @@ export default async function PropertyPage({ params, searchParams }: { params: P
         <DeleteProperty id={p.id} name={p.name} planned={planned ?? 0} />
       </div>
       <PlanForm propertyId={p.id} staff={staff} airbnb={p.service === "airbnb"} />
+      {(await sb.from("mission_series").select("id,weekdays,scheduled_time,interval_weeks,end_date,staff_user_id").eq("property_id", id).eq("active", true).order("created_at")).data?.map((r) => (
+        <div key={r.id} className="job">
+          <div className="row"><h3>🔁 {(r.weekdays as number[]).map((d) => WEEKDAYS[d - 1]).join(", ")} · {String(r.scheduled_time).slice(0, 5)}</h3>
+            <form action={stopSeries.bind(null, r.id, p.id)}><button className="ghost" style={{ color: "#c0392b" }} type="submit">Serie beenden</button></form></div>
+          <p>{r.interval_weeks === 1 ? "jede Woche" : `alle ${r.interval_weeks} Wochen`} · 👤 {nameOf(r.staff_user_id)}{r.end_date ? ` · bis ${new Date(r.end_date + "T12:00").toLocaleDateString("de-DE")}` : ""}</p>
+        </div>))}
+      <SeriesForm propertyId={p.id} staff={staff} />
       <div className="sec-h"><h3>Einsätze für dieses Objekt</h3><small>{missions?.length ?? 0}</small></div>
       {missions?.length ? (missions as MissionRow[]).map((m) => (
         <Link key={m.id} className="job" style={{ textDecoration: "none", color: "inherit" }} href={`/firma/einsaetze/${m.id}`}>

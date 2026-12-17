@@ -3,6 +3,7 @@ import { timingSafeEqual } from "crypto";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { INTEGRATION_COLS, syncIntegration, type IntegrationRow } from "@/lib/integrations/sync";
 import { MAIL_COLS, pollAccount, type MailAccount } from "@/lib/mail/poll";
+import { SERIES_COLS, generateSeries, type Series } from "@/lib/series";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,6 +19,12 @@ export async function POST(req: NextRequest) {
   for (const i of (data ?? []) as IntegrationRow[]) results.push({ id: i.id, ...(await syncIntegration(admin, i)) });
   const { data: accs } = await admin.from("mail_accounts").select(MAIL_COLS).eq("active", true);
   for (const a of (accs ?? []) as MailAccount[]) results.push({ id: a.id, mail: true, ...(await pollAccount(admin, a)) });
+  // Wiederkehrende Einsätze fortschreiben (immer 8 Wochen im Voraus)
+  const { data: series } = await admin.from("mission_series").select(SERIES_COLS).eq("active", true);
+  for (const sr of (series ?? []) as Series[]) {
+    try { const n = await generateSeries(admin, sr); if (n) results.push({ id: sr.id, series: n }); }
+    catch (e) { results.push({ id: sr.id, series_error: e instanceof Error ? e.message : String(e) }); }
+  }
   console.log("[sync]", JSON.stringify(results));
   return NextResponse.json({ ok: true, results });
 }
