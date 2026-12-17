@@ -14,7 +14,7 @@ export default async function Eingang() {
   const [{ data: accs }, { data: open }, { data: done }, { data: props }, { data: staff }] = await Promise.all([
     s.role === "owner" ? sb.from("mail_accounts").select("id,label,host,username,folder,last_poll_at,last_error,auto_plan,sender_filter").eq("company_id", s.companyId).order("created_at") : Promise.resolve({ data: [] }),
     sb.from("inbound_mails").select("id,from_name,from_address,subject,body,received_at,analysis,outcome").eq("company_id", s.companyId).eq("status", "new").order("received_at", { ascending: false }).limit(40),
-    sb.from("inbound_mails").select("id,from_name,subject,received_at,outcome,status").eq("company_id", s.companyId).neq("status", "new").order("received_at", { ascending: false }).limit(15),
+    sb.from("inbound_mails").select("id,from_name,subject,received_at,outcome,status").eq("company_id", s.companyId).eq("status", "done").order("received_at", { ascending: false }).limit(15),
     sb.from("properties").select("id,name").eq("company_id", s.companyId).is("archived_at", null).order("name"),
     sb.from("members").select("user_id,display_name").eq("company_id", s.companyId).eq("active", true).in("role", ["staff", "admin", "owner"]),
   ]);
@@ -31,6 +31,11 @@ export default async function Eingang() {
   const rows = await Promise.all((open ?? []).map(async (m) => ({ m, a: m.analysis as MailAnalysis | null, target: await missionFor(m.analysis as MailAnalysis | null) })));
   // Nach Abreise-/Reinigungsdatum sortieren (nächstes zuerst), Mails ohne Datum ans Ende
   const keyOf = (a: MailAnalysis | null) => a?.date ?? a?.old_date ?? "9999-12-31";
+  // Abreise schon vorbei → nicht mehr anzeigen und als erledigt markieren
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const past = rows.filter((r) => keyOf(r.a) < todayIso).map((r) => r.m.id);
+  if (past.length) await sb.from("inbound_mails").update({ status: "ignored", outcome: "Datum vorbei" }).in("id", past).eq("company_id", s.companyId);
+  for (let i = rows.length - 1; i >= 0; i--) if (keyOf(rows[i].a) < todayIso) rows.splice(i, 1);
   rows.sort((x, y) => keyOf(x.a).localeCompare(keyOf(y.a)));
   return (
     <main className="enter">
