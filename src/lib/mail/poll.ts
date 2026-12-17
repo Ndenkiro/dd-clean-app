@@ -74,6 +74,14 @@ export async function pollAccount(admin: SupabaseClient, acc: MailAccount) {
       for (const uid of uids.slice(-50)) {
         if (!fresh && uid <= (acc.last_uid ?? 0)) continue;
         maxUid = Math.max(maxUid, uid);
+        // Zuerst nur den Absender (Umschlag) lesen – fremde Mails werden gar nicht erst geöffnet
+        const filterEnv = (acc.sender_filter ?? []).map((x) => x.toLowerCase()).filter(Boolean);
+        if (filterEnv.length) {
+          const env = await c.fetchOne(String(uid), { envelope: true }, { uid: true });
+          const f0 = env && env.envelope?.from?.[0];
+          const who = `${f0?.address ?? ""} ${f0?.name ?? ""}`.toLowerCase();
+          if (!filterEnv.some((x) => who.includes(x))) continue;
+        }
         const msg = await c.fetchOne(String(uid), { source: true }, { uid: true });
         if (!msg || !msg.source) continue;
         const p = await simpleParser(msg.source);
