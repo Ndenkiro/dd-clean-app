@@ -3,6 +3,7 @@ import { timingSafeEqual } from "crypto";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { INTEGRATION_COLS, syncIntegration, type IntegrationRow } from "@/lib/integrations/sync";
 import { MAIL_COLS, pollAccount, type MailAccount } from "@/lib/mail/poll";
+import { notifyPendingMissions } from "@/lib/push";
 import { SERIES_COLS, generateSeries, type Series } from "@/lib/series";
 
 export const runtime = "nodejs";
@@ -25,6 +26,8 @@ export async function POST(req: NextRequest) {
     try { const n = await generateSeries(admin, sr); if (n) results.push({ id: sr.id, series: n }); }
     catch (e) { results.push({ id: sr.id, series_error: e instanceof Error ? e.message : String(e) }); }
   }
+  // Reinigungskräfte über neue Einsätze (Smoobu, Hostaway, Mail, Serien) benachrichtigen
+  try { const n = await notifyPendingMissions(admin); if (n) results.push({ id: "push", sent: n }); } catch (e) { console.log("[push]", e); }
   console.log("[sync]", JSON.stringify(results));
   return NextResponse.json({ ok: true, results });
 }

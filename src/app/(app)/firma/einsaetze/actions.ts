@@ -5,6 +5,7 @@ import { z } from "zod";
 import { supabaseServer } from "@/lib/supabase/server";
 import { requireSession } from "@/lib/session";
 import { buildChecklist, type RoomCounts, type Service } from "@/lib/catalog";
+import { notifySoon } from "@/lib/push";
 import { SERIES_COLS, generateSeries, type Series } from "@/lib/series";
 
 export type MState = { error?: string; ok?: string };
@@ -33,6 +34,7 @@ export async function planMission(propertyId: string, _: MState, fd: FormData): 
     checks: Object.fromEntries(checklist.map((r) => [r.key, r.items.map(() => false)])),
   });
   if (error) return { error: "Einsatz konnte nicht angelegt werden." };
+  notifySoon(s.companyId);
   revalidatePath(`/firma/objekte/${propertyId}`); revalidatePath("/firma");
   return { ok: "Einsatz angelegt." };
 }
@@ -49,7 +51,8 @@ export async function reassignMission(id: string, fd: FormData) {
   const s = await requireSession(["owner", "admin"]);
   const staff = String(fd.get("staff") ?? "");
   const sb = await supabaseServer();
-  await sb.from("missions").update({ staff_user_id: staff }).eq("id", id).eq("company_id", s.companyId).eq("status", "planned");
+  await sb.from("missions").update({ staff_user_id: staff, notified_at: null }).eq("id", id).eq("company_id", s.companyId).eq("status", "planned");
+  notifySoon(s.companyId);
   revalidatePath(`/firma/einsaetze/${id}`);
 }
 
@@ -92,6 +95,7 @@ export async function createSeries(propertyId: string, _: MState, fd: FormData):
   if (error || !row) return { error: "Serie konnte nicht angelegt werden." };
   let n = 0;
   try { n = await generateSeries(sb, row as Series); } catch (e) { console.log("[series]", e); return { error: "Serie angelegt, Termine konnten nicht erzeugt werden." }; }
+  notifySoon(s.companyId);
   revalidatePath(`/firma/objekte/${propertyId}`); revalidatePath("/firma");
   return { ok: `Serie angelegt – ${n} Termin(e) für die nächsten 8 Wochen geplant, weitere folgen automatisch.` };
 }

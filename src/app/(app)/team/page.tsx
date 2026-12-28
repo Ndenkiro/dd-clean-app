@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
+import PushSetup from "@/components/PushSetup";
+import { pushPublicKey } from "@/lib/push";
 import { StatusPill, dayLabel, hm, progress, staleCutoff, type MissionRow } from "@/lib/missions";
 
 export default async function TeamHome() {
@@ -20,6 +22,7 @@ export default async function TeamHome() {
     <main className="enter">
       <h2>Hallo {s.name.split(" ")[0]}</h2>
       <p className="sub">{new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })} · {open.filter((m) => m.scheduled_date === today).length} Einsätze heute</p>
+      <PushSetup vapid={pushPublicKey()} />
       <div className="sec-h"><h3>Meine Einsätze</h3><small>{open.length}</small></div>
       {open.length ? open.map((m) => (
         <Link key={m.id} className="job" style={{ textDecoration: "none", color: "inherit" }} href={`/team/einsatz/${m.id}`}>

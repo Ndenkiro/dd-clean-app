@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/session";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { encrypt } from "@/lib/crypto";
+import { notifySoon } from "@/lib/push";
 import { MAIL_COLS, pollAccount, testLogin, createMissionFromMail, type MailAccount } from "@/lib/mail/poll";
 
 export type EState = { error?: string; ok?: string };
@@ -81,6 +82,7 @@ export async function planFromMail(mailId: string, _: EState, fd: FormData): Pro
   try {
     const mid = await createMissionFromMail(sb, s.companyId, mailId, { property: v("property"), date: v("date"), time: v("time"),
       checkin: /^\d{2}:\d{2}$/.test(v("checkin")) ? v("checkin") : null, staff: v("staff") || null, note: v("note") });
+    notifySoon(s.companyId);
     await sb.from("inbound_mails").update({ status: "done", outcome: `✓ Eingeplant: ${v("date")} ${v("time")}`, mission_id: mid, property_id: v("property") }).eq("id", mailId).eq("company_id", s.companyId);
   } catch (e) { return { error: e instanceof Error ? e.message : "Fehler" }; }
   revalidatePath("/firma/eingang"); revalidatePath("/firma");
