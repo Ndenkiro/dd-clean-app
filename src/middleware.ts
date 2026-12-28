@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC = ["/login", "/register", "/status", "/rechnung", "/api/health", "/auth/callback", "/gesperrt", "/api/integrations", "/api/stripe"];
+const PUBLIC = ["/", "/login", "/register", "/status", "/rechnung", "/api/health", "/auth/callback", "/gesperrt", "/api/integrations", "/api/stripe"];
 
 export async function middleware(req: NextRequest) {
   let res = NextResponse.next({ request: req });
@@ -21,7 +21,7 @@ export async function middleware(req: NextRequest) {
   );
   const { data: { user } } = await supabase.auth.getUser();
   const path = req.nextUrl.pathname;
-  const isPublic = PUBLIC.some((p) => path === p || path.startsWith(p + "/"));
+  const isPublic = PUBLIC.some((p) => path === p || (p !== "/" && path.startsWith(p + "/")));
   if (!user && !isPublic) {
     const url = req.nextUrl.clone(); url.pathname = "/login"; url.search = "";
     return NextResponse.redirect(url);
