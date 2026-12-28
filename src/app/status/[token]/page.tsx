@@ -22,7 +22,7 @@ export default async function StatusPage({ params }: { params: Promise<{ token: 
   const { data } = await sb.rpc("public_mission_status", { token });
   const s = data as Status | null;
   if (!s) return (
-    <div className="app"><div className="bar"><div className="t"><span className="logo">D&amp;D CLEAN</span></div></div>
+    <div className="app"><div className="bar"><div className="t"><span className="logo">CleanPilot</span></div></div>
       <main><h2>Link ungültig</h2><p className="sub">Dieser Einsatz existiert nicht mehr oder der Link ist abgelaufen.</p></main></div>);
 
   const paths = s.photos.map((p) => p.path);

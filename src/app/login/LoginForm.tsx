@@ -28,7 +28,7 @@ export default function LoginForm({ notice }: { notice?: string }) {
       <p className="lerr" role="alert">{err}</p>
       {rState.info && <p className="hint">{rState.info}</p>}
       <button className="cta" type="submit" disabled={pending}>{pending ? "Anmelden …" : "Anmelden"}</button>
-      <p className="lalt">Neu bei D&amp;D Clean? <Link className="ghost" href="/register">Firma registrieren</Link></p>
+      <p className="lalt">Neu bei CleanPilot? <Link className="ghost" href="/register">Firma registrieren</Link></p>
     </form>
   );
 }

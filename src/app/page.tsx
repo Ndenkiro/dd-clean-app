@@ -5,7 +5,7 @@ import { requireSession, homeFor } from "@/lib/session";
 import "./landing.css";
 
 export const metadata = {
-  title: "D&D Clean – Software für Reinigungsfirmen: Einsätze, Checklisten, Berichte, Rechnungen",
+  title: "CleanPilot by D&D Clean – Software für Reinigungsfirmen: Einsätze, Checklisten, Berichte, Rechnungen",
   description: "Planen Sie Airbnb-Wechsel, Endreinigungen, Grundreinigungen und Unterhaltsreinigung. Digitale Checklisten mit Fotos, Live-Link für Kunden, Rechnungen und Gutschriften – in einer App. 30 Tage kostenlos testen.",
 };
 
@@ -42,7 +42,7 @@ export default async function Start() {
     <div className="lp">
       <header className="lp-nav">
         <div className="lp-wrap lp-navin">
-          <Link href="/" className="lp-logo">D&amp;D <span>CLEAN</span></Link>
+          <Link href="/" className="lp-logo">Clean<span>Pilot</span><small>by D&amp;D Clean</small></Link>
           <nav aria-label="Hauptmenü">
             <a href="#funktionen">Funktionen</a><a href="#ablauf">So funktioniert’s</a><a href="#preise">Preise</a><a href="#faq">FAQ</a>
           </nav>
@@ -160,9 +160,9 @@ export default async function Start() {
 
       <footer className="lp-foot">
         <div className="lp-wrap lp-footin">
-          <div><b>D&amp;D Clean</b><br /><small>Software für Reinigungsfirmen · Nürnberg</small></div>
+          <div><b>CleanPilot</b> <small>by D&amp;D Clean</small><br /><small>Software für Reinigungsfirmen · Nürnberg</small></div>
           <nav aria-label="Rechtliches"><a href={impressum}>Impressum</a><a href={datenschutz}>Datenschutz</a><Link href="/login">Anmelden</Link></nav>
-          <small>© {new Date().getFullYear()} D&amp;D Clean</small>
+          <small>© {new Date().getFullYear()} CleanPilot by D&amp;D Clean</small>
         </div>
       </footer>
     </div>

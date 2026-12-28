@@ -32,7 +32,7 @@ export default function InviteForm({ canAdmin }: { canAdmin: boolean }) {
           <div className="pw"><input type="text" readOnly value={st.link} onFocus={(e) => e.target.select()} style={{ color: "#0f1a2e" }} />
             <button type="button" className="btn2" style={{ marginTop: 0, width: "auto", padding: "10px 14px" }}
               onClick={() => { navigator.clipboard?.writeText(st.link!).then(() => setCopied(true)); }}>{copied ? "Kopiert ✓" : "Kopieren"}</button></div>
-          <a className="ghost" style={{ color: "#8fd3f7" }} href={`https://wa.me/?text=${encodeURIComponent(`Hallo ${st.name}, hier dein Zugang zur D&D Clean App: ${st.link}`)}`} target="_blank" rel="noreferrer">Per WhatsApp senden ›</a>
+          <a className="ghost" style={{ color: "#8fd3f7" }} href={`https://wa.me/?text=${encodeURIComponent(`Hallo ${st.name}, hier dein Zugang zu CleanPilot (by D&D Clean): ${st.link}`)}`} target="_blank" rel="noreferrer">Per WhatsApp senden ›</a>
         </div>)}
     </form>
   );

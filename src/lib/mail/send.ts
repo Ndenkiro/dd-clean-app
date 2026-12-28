@@ -24,7 +24,7 @@ function layout(company: { name: string; brand_color?: string | null }, title: s
 <div style="max-width:560px;margin:0 auto;padding:24px"><div style="background:#fff;border-radius:12px;padding:24px">
 <p style="margin:0 0 4px;color:${esc(c)};font-weight:bold">${esc(company.name)}</p><h2 style="margin:0 0 16px">${esc(title)}</h2>${body}
 ${cta ? `<p style="margin:24px 0"><a href="${esc(cta.href)}" style="background:${esc(c)};color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">${esc(cta.label)}</a></p>` : ""}
-</div><p style="color:#8a97a6;font-size:12px;text-align:center">Diese E-Mail wurde automatisch von ${esc(company.name)} gesendet.</p></div></body></html>`;
+</div><p style="color:#8a97a6;font-size:12px;text-align:center">Diese E-Mail wurde automatisch von ${esc(company.name)} gesendet · CleanPilot by D&amp;D Clean</p></div></body></html>`;
 }
 
 export async function sendReport(admin: SupabaseClient, missionId: string, force = false) {
