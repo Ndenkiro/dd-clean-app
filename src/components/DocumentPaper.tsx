@@ -5,7 +5,7 @@ export type Doc = {
   kind: string; number: string; created_at: string; recipient_name: string; recipient_address: string | null; period_from: string; period_to: string;
   lines: { date: string; desc: string; qty: number; unit: string; price: number; total: number; from?: string; to?: string }[];
   net: number; vat: number; gross: number; cancelled_by_document_id: string | null;
-  company_snapshot: { name: string; address: string | null; tax_no: string | null; small_business: boolean; hours?: number; staff_status?: string; cancels_kind?: string;
+  company_snapshot: { name: string; address: string | null; tax_no: string | null; small_business: boolean; hours?: number; staff_status?: string; staff_tax_no?: string; staff_vat_id?: string; staff_iban?: string; cancels_kind?: string;
     vat_id?: string; register_no?: string; phone?: string; email?: string; website?: string; iban?: string; bic?: string; bank?: string;
     logo_path?: string; brand_color?: string; payment_days?: number; invoice_note?: string };
 };
@@ -30,7 +30,7 @@ export default function DocumentPaper({ d, cancelsNumber }: { d: Doc; cancelsNum
         <div className="pmeta"><b>{title}</b><br />Nr. {d.number}<br />Datum: {day(d.created_at)}</div>
       </div>
       <div className="pto"><small>{isSZ ? "Mitarbeiter/in" : isGS ? "Leistungserbringer (Gutschriftempfänger)" : "Rechnungsempfänger"}</small><br />
-        <b>{d.recipient_name}</b>{d.recipient_address && <><br />{d.recipient_address}</>}</div>
+        <b>{d.recipient_name}</b>{d.recipient_address && <><br />{d.recipient_address}</>}{co.staff_tax_no && <><br />St.-Nr. {co.staff_tax_no}</>}{co.staff_vat_id && <><br />USt-IdNr. {co.staff_vat_id}</>}{co.staff_iban && kind === "credit_note" && <><br />Auszahlung auf IBAN {co.staff_iban}</>}</div>
       {isStorno && cancelsNumber && <p className="pper">Storno zu {cancelsNumber}</p>}
       <p className="pper">{isSZ ? "Zeitraum" : "Leistungszeitraum"}: {day(d.period_from)} – {day(d.period_to)}</p>
       <table className="ptab">

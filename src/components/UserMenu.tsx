@@ -18,6 +18,8 @@ export default function UserMenu({ name, email, roleLabel, platformAdmin }: { na
       <div className="umenu" hidden={!open}>
         <div className="uhead"><span className="avatar big">{initials(name)}</span><div><b>{name}</b><small>{email}</small></div></div>
         <span className="pill">{roleLabel}</span>
+        <a className="mi" href="/profil">👤 Mein Profil</a>
+        <a className="mi" href="/profil#app">📲 App installieren &amp; Benachrichtigungen</a>
         {platformAdmin && <a className="mi" href="/admin">🛡️ Plattform-Admin</a>}
         <form action="/auth/logout" method="post"><button className="mi out" type="submit">Abmelden</button></form>
       </div>
