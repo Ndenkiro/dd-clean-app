@@ -11,7 +11,7 @@ const Prop = z.object({
   address: z.string().trim().max(200).optional().default(""),
   clientName: z.string().trim().max(120).optional().default(""),
   clientEmail: z.union([z.literal(""), z.string().trim().toLowerCase().email("Ungültige E-Mail des Kunden.")]).default(""),
-  type: z.enum(["apartment", "house", "studio", "room"]),
+  type: z.enum(["apartment", "house", "studio", "room", "office", "industry"]),
   service: z.enum(["airbnb", "weekly", "final", "deep"]),
   priceMode: z.enum(["flat", "hourly"]),
   price: z.coerce.number().min(0).max(100000),

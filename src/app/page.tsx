@@ -6,7 +6,7 @@ import "./landing.css";
 
 export const metadata = {
   title: "CleanPilot by D&D Clean – Software für Reinigungsfirmen: Einsätze, Checklisten, Berichte, Rechnungen",
-  description: "Planen Sie Airbnb-Wechsel, Endreinigungen, Grundreinigungen und Unterhaltsreinigung. Digitale Checklisten mit Fotos, Live-Link für Kunden, Rechnungen und Gutschriften – in einer App. 30 Tage kostenlos testen.",
+  description: "Planen Sie Büroreinigung, Industrie- und Gewerbereinigung, Airbnb-Wechsel, Endreinigungen, Grundreinigungen und Unterhaltsreinigung. Digitale Checklisten mit Fotos, Live-Link für Kunden, Rechnungen und Gutschriften – in einer App. 30 Tage kostenlos testen.",
 };
 
 const FEATURES = [
@@ -21,7 +21,7 @@ const FEATURES = [
 ];
 
 const FAQ = [
-  ["Für wen ist die App gedacht?", "Für Reinigungsfirmen und Selbstständige, die Ferienwohnungen (Airbnb), Endreinigungen, Grundreinigungen oder regelmäßige Unterhaltsreinigung anbieten – vom Ein-Personen-Betrieb bis zum Team."],
+  ["Für wen ist die App gedacht?", "Für Reinigungsfirmen und Selbstständige in der Büroreinigung, Industrie- und Gewerbereinigung, Ferienwohnungen (Airbnb), End- und Grundreinigung oder regelmäßigen Unterhaltsreinigung – vom Ein-Personen-Betrieb bis zum Team."],
   ["Muss ich etwas installieren?", "Nein. Die App läuft im Browser auf PC, Tablet und Handy. Reinigungskräfte öffnen ihre Einsätze einfach auf dem Smartphone."],
   ["Wie funktioniert die Testphase?", "Sie registrieren Ihre Firma und nutzen alle Funktionen 30 Tage kostenlos. Es ist keine Zahlungsmethode nötig. Danach können Sie das Abo starten oder einfach aufhören."],
   ["Wo liegen meine Daten?", "Die App läuft auf Servern in Deutschland (Hetzner, Falkenstein) und die Datenbank in der Region Frankfurt. Zugangsdaten zu Smoobu, Hostaway und Postfächern werden verschlüsselt gespeichert."],
@@ -36,15 +36,16 @@ export default async function Start() {
   const { data: { user } } = await sb.auth.getUser();
   if (user) { const s = await requireSession(); redirect(homeFor(s.role)); }
   const price = process.env.STRIPE_PRICE_LABEL;
-  const impressum = process.env.NEXT_PUBLIC_IMPRESSUM_URL || "https://d-d-clean.de/impressum";
-  const datenschutz = process.env.NEXT_PUBLIC_DATENSCHUTZ_URL || "https://d-d-clean.de/datenschutz";
+  const impressum = process.env.NEXT_PUBLIC_IMPRESSUM_URL || "https://d-d-clean.de/impressum.html";
+  const agb = process.env.NEXT_PUBLIC_AGB_URL || "https://d-d-clean.de/agb.html";
+  const datenschutz = process.env.NEXT_PUBLIC_DATENSCHUTZ_URL || "https://d-d-clean.de/datenschutz.html";
   return (
     <div className="lp">
       <header className="lp-nav">
         <div className="lp-wrap lp-navin">
           <Link href="/" className="lp-logo">Clean<span>Pilot</span><small>by D&amp;D Clean</small></Link>
           <nav aria-label="Hauptmenü">
-            <a href="#funktionen">Funktionen</a><a href="#ablauf">So funktioniert’s</a><a href="#preise">Preise</a><a href="#faq">FAQ</a>
+            <a href="#branchen">Branchen</a><a href="#funktionen">Funktionen</a><a href="#ablauf">So funktioniert’s</a><a href="#preise">Preise</a><a href="#faq">FAQ</a>
           </nav>
           <div className="lp-navcta"><Link href="/login" className="lp-ghost">Anmelden</Link><Link href="/register" className="lp-btn sm">Kostenlos testen</Link></div>
         </div>
@@ -55,7 +56,7 @@ export default async function Start() {
           <div>
             <p className="lp-eyebrow">Software für Reinigungsfirmen</p>
             <h1>Vom Einsatz zum Bericht zur Rechnung – <em>in einer App.</em></h1>
-            <p className="lp-lead">Planen Sie Airbnb-Wechsel, Endreinigungen und Unterhaltsreinigung, lassen Sie Ihr Team digitale Checklisten mit Fotos abarbeiten und schicken Sie Kunden Berichte und Rechnungen automatisch.</p>
+            <p className="lp-lead">Planen Sie Büro- und Industriereinigung, Airbnb-Wechsel, End- und Grundreinigungen, lassen Sie Ihr Team digitale Checklisten mit Fotos abarbeiten und schicken Sie Kunden Berichte und Rechnungen automatisch.</p>
             <ul className="lp-checks">
               <li>Checklisten automatisch aus den Räumen des Objekts</li>
               <li>Live-Link und Bericht mit Fotos für Eigentümer</li>
@@ -82,15 +83,17 @@ export default async function Start() {
         </div>
       </section>
 
-      <section className="lp-sec">
-        <div className="lp-wrap lp-two">
-          <div className="lp-card">
-            <h3>🏖️ Ferienwohnungen &amp; Airbnb</h3>
-            <ul className="lp-checks"><li>Reinigung nach jedem Check-out automatisch geplant</li><li>Nächste Anreise immer im Blick</li><li>Bericht mit Fotos direkt an den Gastgeber</li></ul>
-          </div>
-          <div className="lp-card">
-            <h3>🏢 Unterhalts-, End- &amp; Grundreinigung</h3>
-            <ul className="lp-checks"><li>Wiederkehrende Termine mit Rhythmus</li><li>Leistungsnachweis mit Unterschrift</li><li>Abrechnung pauschal oder nach Stunden</li></ul>
+      <section className="lp-sec" id="branchen">
+        <div className="lp-wrap">
+          <h2>Für jede Art von Reinigung</h2>
+          <p className="lp-sub">Passende Checklisten je Objekt und Leistung – vom Ferienapartment bis zur Produktionshalle.</p>
+          <div className="lp-grid">
+            {[["💼", "Büroreinigung", ["Büros, Praxen, Kanzleien", "Unterhaltsreinigung im festen Rhythmus", "Leistungsnachweis mit Unterschrift"]],
+              ["🏭", "Industrie & Gewerbe", ["Hallen, Lager, Produktion", "Sozial- und Sanitärbereiche", "Abrechnung pauschal oder nach Stunden"]],
+              ["🏖️", "Ferienwohnungen & Airbnb", ["Reinigung nach jedem Check-out", "Nächste Anreise immer im Blick", "Bericht mit Fotos an den Gastgeber"]],
+              ["🏠", "End- & Grundreinigung", ["Wohnungsübergabe & Auszug", "Intensivreinigung mit Detail-Checkliste", "Fotobeweis für Vermieter"]]].map(([i, t, l]) => (
+              <div key={t as string} className="lp-feat"><span className="lp-ico">{i as string}</span><h3>{t as string}</h3>
+                <ul className="lp-checks" style={{ margin: 0 }}>{(l as string[]).map((x) => <li key={x}>{x}</li>)}</ul></div>))}
           </div>
         </div>
       </section>
@@ -138,7 +141,7 @@ export default async function Start() {
             <p className="lp-amount">{price || "Monatliches Abo"}</p>
             <ul className="lp-checks"><li>Alle Funktionen</li><li>Unbegrenzt Objekte, Einsätze und Kunden</li><li>App für Ihr ganzes Team</li><li>Monatlich kündbar</li></ul>
             <Link href="/register" className="lp-btn">30 Tage kostenlos testen</Link>
-            <p className="lp-small">Zahlung per Karte oder SEPA-Lastschrift über Stripe.</p>
+            <p className="lp-small">Zahlung per Karte oder SEPA-Lastschrift über Stripe. Es gelten unsere <a href={agb}>AGB</a>.</p>
           </div>
         </div>
       </section>
@@ -161,7 +164,7 @@ export default async function Start() {
       <footer className="lp-foot">
         <div className="lp-wrap lp-footin">
           <div><b>CleanPilot</b> <small>by D&amp;D Clean</small><br /><small>Software für Reinigungsfirmen · Nürnberg</small></div>
-          <nav aria-label="Rechtliches"><a href={impressum}>Impressum</a><a href={datenschutz}>Datenschutz</a><Link href="/login">Anmelden</Link></nav>
+          <nav aria-label="Rechtliches"><a href={impressum}>Impressum</a><a href={datenschutz}>Datenschutz</a><a href={agb}>AGB</a><Link href="/login">Anmelden</Link></nav>
           <small>© {new Date().getFullYear()} CleanPilot by D&amp;D Clean</small>
         </div>
       </footer>
